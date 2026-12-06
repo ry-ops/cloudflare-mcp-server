@@ -161,7 +161,7 @@ Each finding has a severity (critical/high/medium/low/info), the evidence, why i
 
 **MCP resources:** `cloudflare://accounts`, `cloudflare://zones`, `cloudflare://zone/{name}/summary`, `cloudflare://inventory` (everything in the account, one line each), `cloudflare://api/{operationId}`.
 
-## Phase 6: safety, operations and distribution
+## Phase 6: safety, operations and distribution ✅ done in v1.7.0
 
 - **Roles over HTTP:** a streamable-HTTP entry point (`cloudflare-mcp-server-http`) with bearer auth and `MCP_AUTH_TOKENS` mapped to read/operator/admin roles.
 - **Protected resources:** `CLOUDFLARE_PROTECTED` (zones, record names, scripts, buckets) that writes refuse to touch.
@@ -199,3 +199,4 @@ Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, 
 - **v1.4.0** (2026-12-06): - **v1.4.0**: Phase 3. 40 curated tools in 16 toolsets (dns, security, workers, pages, storage, ai, zerotrust, email, network, logs, account, radar, ...), loaded with `CLOUDFLARE_TOOLSETS` (default all). Not yet: Spectrum, Waiting Rooms, Logpush, Page Shield, API Shield, Workers for Platforms; use `cf_api_request` for those.
 - **v1.5.0** (2026-12-06): - **v1.5.0**: Phase 4. Seven review tools with about 50 checks, findings with evidence/why/fix/docs, scores, skipped checks with the permission needed, and `CLOUDFLARE_REVIEW_IGNORE`. Not yet: WAF managed rules and rate-limit coverage, Bot Fight Mode, R2 lifecycle, queue backlogs, tunnel hostnames without Access, token permissions vs. use.
 - **v1.6.0** (2026-12-06): - **v1.6.0**: Phase 5. `project_inspect`, `dns_plan` (JSON records; BIND input goes through `import_dns_records`), `project_plan` (structured resource list rather than free text), 8 MCP prompts and 4 resources. `cloudflare://api/{operationId}` left out: `cf_api_describe` covers it.
+- **v1.7.0** (2026-12-06): - **v1.7.0**: Phase 6. HTTP entry point with read/operator/admin bearer roles, `CLOUDFLARE_PROTECTED`, `CLOUDFLARE_AUDIT_LOG`, client-side rate limiting, account names, manual ghcr image workflow, README drift test. Not yet: PyPI publishing (needs the owner's go-ahead), fully generated README tables.

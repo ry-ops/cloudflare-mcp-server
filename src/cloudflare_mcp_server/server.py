@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -34,6 +35,7 @@ from . import resources
 from .client import CloudflareAPIError, CloudflareClient
 from .config import Config
 from .context import Context
+from .guard import CURRENT_TOOL, AuditLog, Protector
 from .prompts import PROMPTS, PromptSpec
 from .registry import ToolSpec, check_args
 from .tools import ALL_SPECS, TOOLSETS
@@ -67,6 +69,11 @@ def instructions(config: Config, hidden: list[str]) -> str:
         "To review or audit the setup (security, DNS hygiene, access, Workers, storage, traffic), use the "
         "review_* tools. Their fixes are suggestions: explain them and ask before running any.",
     ]
+    if config.protected:
+        lines.append(
+            "Some names are protected (CLOUDFLARE_PROTECTED): writes that touch them are refused; don't "
+            "try to work around that."
+        )
     if config.read_only:
         lines.append("This server is read-only (CLOUDFLARE_READ_ONLY): tools that change things are off.")
     if hidden:
@@ -112,7 +119,13 @@ class CloudflareMCPServer:
                 raise ValueError("api_token or config is required")
             config = Config(api_token=api_token, account_id=account_id)
         self.config = config
-        self.client = CloudflareClient(config.api_token, http=http)
+        self.client = CloudflareClient(
+            config.api_token,
+            http=http,
+            rate_limit=config.rate_limit,
+            protector=Protector(config.protected) if config.protected else None,
+            audit=AuditLog(Path(config.audit_log).expanduser()) if config.audit_log else None,
+        )
         self.web = web or WebClient()
         self.context = Context(client=self.client, config=config, web=self.web)
         self.specs: dict[str, ToolSpec] = {}
@@ -167,7 +180,11 @@ class CloudflareMCPServer:
                     raise PermissionError(f"{name} is switched off: {self.hidden[name]}")
                 raise ValueError(f"Unknown tool: {name}")
             check_args(spec, args)
-            result = await spec.handler(self.context, args)
+            token = CURRENT_TOOL.set((name, not spec.read_only))
+            try:
+                result = await spec.handler(self.context, args)
+            finally:
+                CURRENT_TOOL.reset(token)
             text = _dump(result)
             limit = self.config.max_output_chars
             if len(text) > limit:

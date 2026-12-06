@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from collections import deque
 from typing import Any
 
 import httpx
+
+from .guard import CURRENT_TOOL, AuditLog, ProtectedError, Protector
 
 API_BASE = "https://api.cloudflare.com/client/v4"
 USER_AGENT = "cloudflare-mcp-server"
@@ -97,6 +100,30 @@ def _retry_after(response: httpx.Response, attempt: int) -> float:
     return min(max(wait, 0.0), MAX_RETRY_WAIT)
 
 
+class RateLimiter:
+    """At most `limit` requests in any `window` seconds (Cloudflare allows 1,200 per 5 minutes)."""
+
+    def __init__(self, limit: int, window: float = 300.0) -> None:
+        self.limit = limit
+        self.window = window
+        self._sent: deque[float] = deque()
+        self._lock = asyncio.Lock()
+
+    async def acquire(self) -> None:
+        if self.limit <= 0:
+            return
+        async with self._lock:
+            loop = asyncio.get_running_loop()
+            while True:
+                now = loop.time()
+                while self._sent and now - self._sent[0] >= self.window:
+                    self._sent.popleft()
+                if len(self._sent) < self.limit:
+                    self._sent.append(now)
+                    return
+                await asyncio.sleep(self.window - (now - self._sent[0]) + 0.01)
+
+
 class CloudflareClient:
     def __init__(
         self,
@@ -105,8 +132,14 @@ class CloudflareClient:
         http: httpx.AsyncClient | None = None,
         base_url: str = API_BASE,
         max_retries: int = 3,
+        rate_limit: int = 0,
+        protector: Protector | None = None,
+        audit: AuditLog | None = None,
     ) -> None:
         self._token = api_token
+        self.limiter = RateLimiter(rate_limit)
+        self.protector = protector
+        self.audit = audit
         self._own_http = http is None
         self.http = http or httpx.AsyncClient(timeout=30.0)
         self.base_url = base_url.rstrip("/")
@@ -136,8 +169,20 @@ class CloudflareClient:
         """Send one request, retrying 429s (and 5xx on GET). Raises CloudflareAPIError on failure."""
         method = method.upper()
         url = f"{self.base_url}{path}"
+        current = CURRENT_TOOL.get()
+        is_write = method != "GET" and current is not None and current[1] and path != "/graphql"
+        if is_write and self.protector:
+            try:
+                await self.protector.check(self, method, path, json)
+            except ProtectedError as e:
+                if self.audit:
+                    self.audit.write(
+                        tool=current[0], method=method, path=path, outcome="refused", reason=str(e)
+                    )
+                raise
         attempt = 0
         while True:
+            await self.limiter.acquire()
             response = await self.http.request(
                 method,
                 url,
@@ -154,6 +199,14 @@ class CloudflareClient:
                 await asyncio.sleep(_retry_after(response, attempt))
                 attempt += 1
                 continue
+            if is_write and self.audit:
+                self.audit.write(
+                    tool=current[0],
+                    method=method,
+                    path=path,
+                    status=response.status_code,
+                    outcome="ok" if response.status_code < 400 else "error",
+                )
             if response.status_code >= 400:
                 raise self._error(response, method, path)
             return response
