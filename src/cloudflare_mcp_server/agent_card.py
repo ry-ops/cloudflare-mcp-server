@@ -20,6 +20,7 @@ SKILLS = {
         "universal_api",
         "Search, describe and call any of the Cloudflare API's operations, and query GraphQL Analytics",
     ),
+    "docs": ("documentation", "Search and read developers.cloudflare.com, product limits and the changelog"),
     "zones": ("zone_management", "List zones (domains) and read a zone's details"),
     "dns": ("dns_management", "List, create, update and delete DNS records"),
     "cache": ("cache_management", "Purge cached content by URL, tag, host, prefix or everything"),

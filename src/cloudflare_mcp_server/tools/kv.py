@@ -96,6 +96,7 @@ async def delete_kv_value(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 SPECS = [
     ToolSpec(
         name="list_kv_namespaces",
+        endpoints=(("GET", "/accounts/{account_id}/storage/kv/namespaces"),),
         title="List KV namespaces",
         group="kv",
         description="List the account's Workers KV namespaces (ID and title).",
@@ -109,6 +110,7 @@ SPECS = [
     ),
     ToolSpec(
         name="list_kv_keys",
+        endpoints=(("GET", "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/keys"),),
         title="List KV keys",
         group="kv",
         description="List keys in a KV namespace, with expiration and metadata. Filter by prefix.",
@@ -130,6 +132,10 @@ SPECS = [
     ),
     ToolSpec(
         name="read_kv_value",
+        endpoints=(
+            ("GET", "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}"),
+            ("GET", "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/metadata/{key_name}"),
+        ),
         title="Read KV value",
         group="kv",
         description=(
@@ -147,6 +153,7 @@ SPECS = [
     ),
     ToolSpec(
         name="write_kv_value",
+        endpoints=(("PUT", "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}"),),
         title="Write KV value",
         group="kv",
         description=(
@@ -178,6 +185,9 @@ SPECS = [
     ),
     ToolSpec(
         name="delete_kv_value",
+        endpoints=(
+            ("DELETE", "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}"),
+        ),
         title="Delete KV value",
         group="kv",
         description="Delete a key from a KV namespace. It can't be undone.",

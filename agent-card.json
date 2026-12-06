@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
   "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
@@ -10,7 +10,7 @@
     "async": true,
     "batch_operations": false
   },
-  "tool_count": 19,
+  "tool_count": 23,
   "skills": [
     {
       "name": "token",
@@ -239,6 +239,103 @@
                 "zone",
                 "account"
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "documentation",
+      "description": "Search and read developers.cloudflare.com, product limits and the changelog",
+      "operations": [
+        {
+          "name": "cf_docs_search",
+          "description": "Search developers.cloudflare.com for how a product or feature works: setup guides, configuration, concepts, wrangler, pricing models and limits. Without product, the three best-matching products are searched. Use cf_docs_read on a result to read it.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "query": {
+              "type": "string",
+              "required": true,
+              "description": "What you want to know, e.g. 'durable objects alarms'"
+            },
+            "product": {
+              "type": "string",
+              "required": false,
+              "description": "Docs product slug, e.g. workers, dns, r2, cloudflare-one, waf"
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Results (default 8)"
+            }
+          }
+        },
+        {
+          "name": "cf_docs_read",
+          "description": "Read a developers.cloudflare.com page as Markdown, with its headings. Pass section to read only the part under one heading. Only developers.cloudflare.com URLs are allowed.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "url": {
+              "type": "string",
+              "required": true,
+              "description": "Page URL or path, e.g. /workers/configuration/cron-triggers/"
+            },
+            "section": {
+              "type": "string",
+              "required": false,
+              "description": "Text of a heading to read just that part"
+            },
+            "max_chars": {
+              "type": "integer",
+              "required": false,
+              "description": "Default 30000"
+            }
+          }
+        },
+        {
+          "name": "cf_limits",
+          "description": "The current limits of a Cloudflare product from its docs page (CPU time, memory, sizes, request rates, counts per plan). Products with a limits page: workers, kv, d1, r2, vectorize, queues, durable-objects, pages, workers-ai, hyperdrive; others return matching docs pages.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "product": {
+              "type": "string",
+              "required": true,
+              "description": "e.g. workers, kv, d1, r2, vectorize, queues"
+            },
+            "section": {
+              "type": "string",
+              "required": false,
+              "description": "Only the part under this heading"
+            }
+          }
+        },
+        {
+          "name": "cf_changelog",
+          "description": "Recent Cloudflare product changes from the developer changelog, optionally for one product or matching words.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "product": {
+              "type": "string",
+              "required": false,
+              "description": "Product slug, e.g. workers, d1, ai-gateway"
+            },
+            "search": {
+              "type": "string",
+              "required": false,
+              "description": "Only entries mentioning these words"
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Entries (default 10)"
             }
           }
         }

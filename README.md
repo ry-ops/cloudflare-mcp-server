@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-19-f6821f" alt="19 tools">
+  <img src="https://img.shields.io/badge/tools-23-f6821f" alt="23 tools">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-3ec7ff" alt="Python 3.10+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-stdio-b58cff" alt="MCP"></a>
   <img src="https://img.shields.io/badge/A2A-agent%20card-ffb02e" alt="A2A agent card">
@@ -41,6 +41,17 @@ Writing a tool for each of the API's 3,976 operations would fill any client's co
 
 The same safety switches apply. In read-only mode `cf_api_request` runs only GETs, and DELETE or `purge_everything` needs `CLOUDFLARE_ALLOW_DESTRUCTIVE`. A [weekly workflow](.github/workflows/spec-update.yml) opens a pull request when Cloudflare's spec changes, after running the tests against it.
 
+## 📚 Ask anything: the docs
+
+| Tool | What it does |
+|---|---|
+| `cf_docs_search` | Searches all of developers.cloudflare.com (about 6,500 pages in 112 products), using the docs' own `llms.txt` indexes |
+| `cf_docs_read` | Reads a docs page as Markdown, either the whole page or the part under one heading |
+| `cf_limits` | Shows a product's current limits from its live docs page (Workers, KV, D1, R2, Vectorize, Queues, Durable Objects, Pages, Workers AI, Hyperdrive) |
+| `cf_changelog` | Lists recent Cloudflare changes, for all products or one |
+
+Docs are fetched without your token and cached for a day in `~/.cache/cloudflare-mcp-server` (change it with `CLOUDFLARE_CACHE_DIR`). The model uses the docs to explain how something works, and your account to show what is actually deployed.
+
 ## 🧰 Dedicated tools, and the permissions they need
 
 These cover everyday jobs with friendlier inputs and outputs.
@@ -56,7 +67,7 @@ These cover everyday jobs with friendlier inputs and outputs.
 
 \* **Off until you turn them on.** Deletes and purge-everything can't be undone, so they need `CLOUDFLARE_ALLOW_DESTRUCTIVE=true`. Until then, the delete tools aren't offered to the model at all.
 
-Of the 19 tools, 13 only read. `cf_api_request` can write, the four dedicated write tools create and update DNS records, write KV values and purge the cache, and the two deletes appear when you allow them. The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
+Of the 23 tools, 17 only read. `cf_api_request` can write, the four dedicated write tools create and update DNS records, write KV values and purge the cache, and the two deletes appear when you allow them. The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
 
 **Good to know**
 
@@ -119,6 +130,7 @@ The server reads only environment variables.
 | `CLOUDFLARE_ALLOW_DESTRUCTIVE` | `false` | Allow deletes and purge-everything. Only `true`, `1`, `yes` or `on` turns it on. |
 | `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` |
 | `CLOUDFLARE_MAX_OUTPUT_CHARS` | `80000` | Longest tool result. Longer results are cut, with a note. |
+| `CLOUDFLARE_CACHE_DIR` | `~/.cache/cloudflare-mcp-server` | Where docs pages are cached (one day) |
 | `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
 
 ## 🔒 Security

@@ -33,6 +33,9 @@ class ToolSpec:
     title: str | None = None
     group: str = "core"
     extra_schema: dict[str, Any] = field(default_factory=dict)
+    # The REST operations this tool calls, as (METHOD, path template). A test checks each one
+    # exists in the bundled spec and isn't deprecated.
+    endpoints: tuple[tuple[str, str], ...] = ()
 
     @property
     def input_schema(self) -> dict[str, Any]:

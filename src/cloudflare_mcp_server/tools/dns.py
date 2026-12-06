@@ -100,6 +100,7 @@ async def delete_dns_record(ctx: Context, args: dict[str, Any]) -> Any:
 SPECS = [
     ToolSpec(
         name="list_dns_records",
+        endpoints=(("GET", "/zones/{zone_id}/dns_records"),),
         title="List DNS records",
         group="dns",
         description=(
@@ -124,6 +125,7 @@ SPECS = [
     ),
     ToolSpec(
         name="create_dns_record",
+        endpoints=(("POST", "/zones/{zone_id}/dns_records"),),
         title="Create DNS record",
         group="dns",
         description=(
@@ -149,6 +151,7 @@ SPECS = [
     ),
     ToolSpec(
         name="update_dns_record",
+        endpoints=(("PATCH", "/zones/{zone_id}/dns_records/{dns_record_id}"),),
         title="Update DNS record",
         group="dns",
         description=(
@@ -176,6 +179,7 @@ SPECS = [
     ),
     ToolSpec(
         name="delete_dns_record",
+        endpoints=(("DELETE", "/zones/{zone_id}/dns_records/{dns_record_id}"),),
         title="Delete DNS record",
         group="dns",
         description="Delete a DNS record. It takes effect at once and can't be undone.",

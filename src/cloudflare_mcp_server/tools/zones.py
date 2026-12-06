@@ -40,6 +40,7 @@ async def get_zone(ctx: Context, args: dict[str, Any]) -> Any:
 SPECS = [
     ToolSpec(
         name="list_zones",
+        endpoints=(("GET", "/zones"),),
         title="List zones",
         group="zones",
         description=(
@@ -61,6 +62,7 @@ SPECS = [
     ),
     ToolSpec(
         name="get_zone",
+        endpoints=(("GET", "/zones/{zone_id}"),),
         title="Get zone",
         group="zones",
         description="Full details of one zone, by ID or by domain name.",

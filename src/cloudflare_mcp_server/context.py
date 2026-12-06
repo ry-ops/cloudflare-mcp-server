@@ -7,13 +7,16 @@ from typing import Any
 
 from .client import CloudflareClient
 from .config import Config
+from .docs import Docs
 from .registry import HEX32
+from .web import WebClient
 
 
 @dataclass
 class Context:
     client: CloudflareClient
     config: Config
+    web: WebClient = field(default_factory=WebClient)
     _zones: dict[str, str] = field(default_factory=dict)
     _account: str | None = None
     # Per-session caches (GraphQL schema types, ...).
@@ -58,6 +61,12 @@ class Context:
             f"This token reaches {len(accounts)} accounts; pass account_id or set "
             f"CLOUDFLARE_ACCOUNT_ID. Accounts: {names}"
         )
+
+    @property
+    def docs(self) -> Docs:
+        if "docs" not in self.cache:
+            self.cache["docs"] = Docs(self.web)
+        return self.cache["docs"]
 
     def require_destructive(self, what: str) -> None:
         if not self.config.allow_destructive:

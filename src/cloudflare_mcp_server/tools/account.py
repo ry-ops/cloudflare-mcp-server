@@ -42,6 +42,7 @@ async def verify_token(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 SPECS = [
     ToolSpec(
         name="verify_token",
+        endpoints=(("GET", "/user/tokens/verify"), ("GET", "/accounts")),
         title="Verify API token",
         description=(
             "Check the API token: whether it is active, when it expires, and which accounts it can "

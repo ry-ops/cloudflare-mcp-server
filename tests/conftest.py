@@ -3,6 +3,7 @@ import pytest
 import respx
 
 from cloudflare_mcp_server import CloudflareMCPServer, Config
+from cloudflare_mcp_server.web import WebClient
 
 API = "https://api.cloudflare.com/client/v4"
 ZONE_ID = "023e105f4ecef8ad9ca31a8372d0c353"
@@ -25,6 +26,8 @@ def api():
 def make_server(api):
     def build(**overrides):
         cfg = Config(api_token="test-token", **{"account_id": ACCOUNT_ID, **overrides})
-        return CloudflareMCPServer(config=cfg, http=httpx.AsyncClient())
+        return CloudflareMCPServer(
+            config=cfg, http=httpx.AsyncClient(), web=WebClient(httpx.AsyncClient(), use_disk=False)
+        )
 
     return build
