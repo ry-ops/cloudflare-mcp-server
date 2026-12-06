@@ -1,10 +1,25 @@
 [project]
 name = "cloudflare-mcp-server"
-version = "1.7.0"
+version = "1.7.1"
 description = "Model Context Protocol server for the Cloudflare API"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
+authors = [{ name = "ry-ops" }]
+keywords = ["mcp", "model-context-protocol", "cloudflare", "dns", "workers", "llm", "ai"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: Name Service (DNS)",
+    "Topic :: System :: Systems Administration",
+]
 dependencies = [
     "mcp>=2.3,<3",
     "httpx>=0.28.1,<1",
@@ -23,6 +38,8 @@ dev = [
 
 [project.urls]
 Repository = "https://github.com/ry-ops/cloudflare-mcp-server"
+Changelog = "https://github.com/ry-ops/cloudflare-mcp-server/blob/main/CHANGELOG.md"
+Issues = "https://github.com/ry-ops/cloudflare-mcp-server/issues"
 
 [build-system]
 requires = ["hatchling"]
