@@ -191,9 +191,18 @@ From the first live `review_all`. Done the same day:
 - Workers Logs on fabric-social-api (fabric-forge/social#165) and prospect-slack-worker, whose compatibility date also moved to 2026-11-01 (fabric-forge/fabric-prospect#136).
 - Review: Early Hints 5xx (v1.7.3) and Pages/Workers cache ratios (v1.8.0) are info, not problems.
 
-**Not checked yet:**
-- **API tokens** (`review_account` token checks: expired, no expiry, unused, broad). Neither the "Read all resources" token nor the Cloudflare connector session can read tokens. Needs a token with User → API Tokens: Read and Account → Account API Tokens: Read.
-- **Writes and guards** (Live testing steps 3 and 4): DNS create/patch/delete and batch, KV, purge by URL, read-only and destructive guards, protected names, dry run. Needs a scoped write token.
+**Blocked: needs a token the owner creates** (the Cloudflare connector session can't read or create API tokens, and dashboard automation isn't used for this):
+
+1. **API tokens review.** Neither the "Read all resources" token nor the connector session can read tokens, so `review_account` skips its token checks (expired, no expiry, unused, too broad).
+   - Token: User → API Tokens: Read; Account → Account API Tokens: Read. Expiry 1 day.
+   - Run `review_account` and `list_api_tokens`; check each finding by hand.
+   - Then delete the token.
+2. **Writes and guards** (Live testing steps 3 and 4, never run against a live account).
+   - Token: Zone → DNS: Edit and Zone → Cache Purge: Purge on one zone; Account → Workers KV Storage: Edit. Expiry 1 day.
+   - Work only on throwaway names (`mcp-live-test-*.` records, a `mcp-live-test` KV namespace).
+   - Writes: `create_dns_record`, `update_dns_record`, `delete_dns_record`, `batch_dns_records`, `write_kv_value`, `read_kv_value`, `delete_kv_value`, and `purge_cache` for one URL.
+   - Guards: with `CLOUDFLARE_READ_ONLY=true` every write refuses; without `CLOUDFLARE_ALLOW_DESTRUCTIVE` deletes refuse; a name in `CLOUDFLARE_PROTECTED` refuses; `cf_api_request` with `dry_run` sends nothing; every write lands in `CLOUDFLARE_AUDIT_LOG`.
+   - Undo everything, confirm nothing `mcp-live-test` is left, then delete the token.
 
 **Open, needs a decision:**
 - **getoutwi.com SSL Full → strict:** its GitHub Pages origin serves a `*.github.io` certificate, and GitHub won't issue one for getoutwi.com while the records are proxied. Getting one means unproxying for a short window (during which the `/api/*` Worker routes don't run), or moving the site to Pages.
