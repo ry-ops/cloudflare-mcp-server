@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
   "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {

@@ -181,6 +181,22 @@ Run against a real account before each phase ships, with a read-only token first
 3. **Writes, on a test zone only:** DNS create/patch/delete, batch, KV, one purge by URL; all undone afterwards.
 4. **Guards:** read-only blocks every write, DELETE refuses without `ALLOW_DESTRUCTIVE`, protected resources refuse, dry-run sends nothing.
 
+## Live account follow-ups (2026-12-06)
+
+From the first live `review_all`. Fixed the same day: HTTPS, minimum TLS and SSL mode on selvage.supply and theduluthscene.org; the www.ry-ops.dev and `*.ryandahlberg.com` 522s (redirect rules); Early Hints off on ry-ops.dev and ryandahlberg.com.
+
+**Not checked yet:**
+- **API tokens** (`review_account` token checks: expired, no expiry, unused, broad). Skipped because the read-only token came from the "Read all resources" template, which has no API Tokens Read. Rerun with a token that adds User → API Tokens: Read and Account → Account API Tokens: Read.
+- **Writes and guards** (Live testing steps 3 and 4) on a test zone: DNS create/patch/delete and batch, KV, purge by URL, read-only and destructive guards, protected names, dry run.
+
+**Open findings, for later:**
+- getoutwi.com stays on SSL Full: its GitHub Pages origin serves a `*.github.io` certificate, so Full (strict) would break it. Turn on "Enforce HTTPS" for the custom domain in the GitHub Pages settings (GitHub then issues a certificate for getoutwi.com), then switch to strict.
+- HSTS off on selvage.supply and theduluthscene.org.
+- DNSSEC off on getoutwi.com, selvage.supply and theduluthscene.org.
+- Workers Logs off on fabric-social-api, prospect-slack-worker and selvage-supply; prospect-slack-worker's compatibility date is 2024-06-01.
+- theduluthscene.org: DMARC p=none, and no "sends no mail" SPF record.
+- Cache hit ratio under 5% on every zone.
+
 ## Differences from Cloudflare's own MCP servers
 
 Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, observability and others). This project is meant to be one local, self-hosted server that:
