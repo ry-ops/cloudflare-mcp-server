@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.3] - 2026-12-06
+
+### Changed
+- **The traffic review tells Early Hints noise apart from real errors.** With Early Hints on, Cloudflare's edge fetches pages itself (user agent `nginx-ssl early hints`) to learn their Link headers, and those fetches can time out (504) against Pages. When at least 80% of the last day's 5xx are those fetches, `review_traffic` and `review_zone` report an info finding, `traffic.5xx_early_hints`, with a fix that turns Early Hints off, instead of a medium "visitors are getting errors". Found on a live account where 3,331 of 3,369 5xx in a day were Early Hints fetches.
+
+### Docs
+- ROADMAP: "Live account follow-ups" lists what the first live run didn't check (API tokens, the write and guard tests) and the open findings left for later.
+
 ## [1.7.2] - 2026-12-06
 
 ### Fixed

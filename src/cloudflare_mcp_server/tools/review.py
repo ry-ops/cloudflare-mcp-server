@@ -420,12 +420,55 @@ async def _zone_dns(r: Review, zone: dict[str, Any], all_zone_names: set[str]) -
             )
 
 
-def _traffic_findings(r: Review, zone_name: str, summary: dict[str, Any], days: int) -> None:
+EARLY_HINTS_5XX = """query($zone: String!, $since: Time!) { viewer { zones(filter: {zoneTag: $zone}) {
+  all: httpRequestsAdaptiveGroups(limit: 1, filter: {datetime_geq: $since, edgeResponseStatus_geq: 500}) { count }
+  hints: httpRequestsAdaptiveGroups(limit: 1, filter: {datetime_geq: $since, edgeResponseStatus_geq: 500, userAgent_like: "%early hints"}) { count }
+} } }"""
+
+
+async def _early_hints_share(r: Review, zone_id: str) -> float | None:
+    """Share of the last day's 5xx responses that were Cloudflare's own Early Hints fetches.
+
+    With Early Hints on, Cloudflare's edge fetches pages itself (user agent "nginx-ssl early hints" or
+    "fl2 early hints") to learn their Link headers. Those fetches can time out (504) against Pages and
+    count as 5xx in analytics, though no visitor saw an error. None when the numbers aren't available.
+    """
+    since = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        data = await r.ctx.client.graphql(EARLY_HINTS_5XX, {"zone": zone_id, "since": since})
+    except Exception:  # noqa: BLE001 - optional detail; the 5xx finding stands without it
+        return None
+    zones = ((data or {}).get("viewer") or {}).get("zones") or [{}]
+    total = sum(g.get("count") or 0 for g in zones[0].get("all") or [])
+    hints = sum(g.get("count") or 0 for g in zones[0].get("hints") or [])
+    return hints / total if total else None
+
+
+def _traffic_findings(
+    r: Review,
+    zone_name: str,
+    summary: dict[str, Any],
+    days: int,
+    hints_share: float | None = None,
+    zone_id: str = "",
+) -> None:
     totals = summary.get("totals") or {}
     req = totals.get("requests") or 0
     res = f"zone:{zone_name}"
     rate = totals.get("error_rate_5xx")
-    if req >= 500 and rate is not None and rate >= 0.01:
+    if req >= 500 and rate is not None and rate >= 0.01 and hints_share is not None and hints_share >= 0.8:
+        r.add(
+            "traffic.5xx_early_hints",
+            "info",
+            res,
+            f"{rate:.1%} of {req:,} requests over {days} days were 5xx, but {hints_share:.0%} of the last "
+            "day's 5xx were Cloudflare's own Early Hints fetches",
+            "Visitors aren't seeing these errors: Cloudflare's edge fetches pages to learn their Link headers "
+            "and those fetches time out. They still inflate the 5xx rate in analytics.",
+            _fix("PATCH", f"/zones/{zone_id}/settings/early_hints", {"value": "off"}) if zone_id else None,
+            "/cache/advanced-configuration/early-hints/",
+        )
+    elif req >= 500 and rate is not None and rate >= 0.01:
         r.add(
             "traffic.5xx_rate",
             "high" if rate >= 0.05 else "medium",
@@ -450,7 +493,10 @@ def _traffic_findings(r: Review, zone_name: str, summary: dict[str, Any], days: 
 
 async def _zone_traffic(r: Review, zone: dict[str, Any], days: int = 7) -> dict[str, Any]:
     summary = await analytics.get_zone_analytics(r.ctx, {"zone_id": zone["id"], "since": f"{days}d"})
-    _traffic_findings(r, zone["name"], summary, days)
+    share = None
+    if ((summary.get("totals") or {}).get("error_rate_5xx") or 0) >= 0.01:
+        share = await _early_hints_share(r, zone["id"])
+    _traffic_findings(r, zone["name"], summary, days, share, zone["id"])
     return summary
 
 

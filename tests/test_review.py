@@ -423,3 +423,31 @@ async def test_backup_cert_is_normal(make_server, api, no_dns):
     assert (
         len(certs) == 1 and "validation_timed_out" in certs[0]["evidence"] and certs[0]["severity"] == "high"
     )
+
+
+async def test_early_hints_5xx_is_info(make_server, api, no_dns):
+    mock_zone(api, [])
+    groups = [
+        {
+            "dimensions": {"date": "2026-12-01"},
+            "sum": {
+                "requests": 2000,
+                "cachedRequests": 1000,
+                "responseStatusMap": [{"edgeResponseStatus": 504, "requests": 200}],
+            },
+        }
+    ]
+
+    def answer(request):
+        if b"early hints" in request.content:
+            return httpx.Response(
+                200,
+                json={"data": {"viewer": {"zones": [{"all": [{"count": 100}], "hints": [{"count": 97}]}]}}},
+            )
+        return httpx.Response(200, json={"data": {"viewer": {"zones": [{"httpRequests1dGroups": groups}]}}})
+
+    api.post("/graphql").mock(side_effect=answer)
+    report = await call(make_server(), "review_traffic", {"zone_id": ZONE_ID})
+    assert ids(report) == {"traffic.5xx_early_hints"}
+    finding = report["findings"][0]
+    assert finding["severity"] == "info" and finding["fix"]["path"].endswith("/settings/early_hints")
