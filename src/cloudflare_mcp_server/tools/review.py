@@ -7,6 +7,8 @@ import ipaddress
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+import httpx
+
 from ..context import Context
 from ..registry import ACCOUNT, ZONE, ToolSpec
 from ..review import SEVERITIES, Review, _fix, _txt, resolves
@@ -22,6 +24,18 @@ MAX_CNAME_LOOKUPS = 60
 OLD_COMPAT_DAYS = 365
 SERVICE_TOKEN_WARN_DAYS = 30
 CERT_WARN_DAYS = 14
+# Certificate pack statuses worth reporting; everything else (active, backup_issued, staging, pending_*
+# while Cloudflare works on it, deleted, ...) is normal.
+CERT_PROBLEM = {
+    "expired": "high",
+    "initializing_timed_out": "high",
+    "validation_timed_out": "high",
+    "issuance_timed_out": "high",
+    "deployment_timed_out": "high",
+    "deletion_timed_out": "low",
+    "pending_validation": "medium",
+    "pending_expiration": "medium",
+}
 PROTECTED_APP_TYPES = {"self_hosted", "saas", "ssh", "vnc", "rdp", "infrastructure"}
 
 
@@ -216,10 +230,10 @@ async def _zone_certs(r: Review, zone: dict[str, Any]) -> None:
     for p in packs:
         res = f"zone:{zone['name']} / certificate_pack:{p.get('type')} {','.join(p.get('hosts') or [])}"
         status = p.get("status")
-        if status and status not in ("active", "deleted", "deactivating", "inactive"):
+        if status in CERT_PROBLEM:
             r.add(
                 "tls.cert_not_active",
-                "high" if "fail" in status or "timed_out" in status else "medium",
+                CERT_PROBLEM[status],
                 res,
                 f"Certificate pack status is {status}",
                 "Hostnames on this pack may not be served over HTTPS.",
@@ -255,14 +269,16 @@ async def _zone_dns(r: Review, zone: dict[str, Any], all_zone_names: set[str]) -
     cnames = [x for x in records if x.get("type") == "CNAME"][:MAX_CNAME_LOOKUPS]
     gate = asyncio.Semaphore(10)
 
-    async def look(rec: dict[str, Any]) -> tuple[dict[str, Any], bool | None]:
+    async def look(rec: dict[str, Any], http: httpx.AsyncClient) -> tuple[dict[str, Any], bool | None]:
         target = (rec.get("content") or "").rstrip(".").lower()
         if any(target == z or target.endswith("." + z) for z in all_zone_names):
             return rec, True  # inside one of your zones; not a takeover risk
         async with gate:
-            return rec, await resolves(target)
+            return rec, await resolves(target, http=http)
 
-    for rec, ok in await asyncio.gather(*(look(c) for c in cnames)):
+    async with httpx.AsyncClient(timeout=5.0) as http:
+        looked = await asyncio.gather(*(look(c, http) for c in cnames))
+    for rec, ok in looked:
         if ok is False:
             r.add(
                 "dns.dangling_cname",

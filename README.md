@@ -119,7 +119,7 @@ Seven review tools read the account and return **findings**, sorted by severity,
 - **Nothing is changed.** `fix` is the call that would fix it; the model should ask you before running it.
 - A check the token can't run is listed under `skipped` with the permission it needs, instead of failing the review.
 - Silence findings with `CLOUDFLARE_REVIEW_IGNORE`: check IDs (`dns.caa_missing`), prefixes (`perf.*`), or an ID for one resource (`dns.dmarc_none@example.com`).
-- The dangling-CNAME check looks names up with this machine's DNS resolver; names inside your own zones aren't looked up.
+- The dangling-CNAME check asks Cloudflare's public resolver (1.1.1.1, over HTTPS) whether each CNAME target exists, and reports only names that don't (NXDOMAIN). Names inside your own zones aren't looked up.
 
 ## 🧭 Project help
 

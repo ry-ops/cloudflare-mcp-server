@@ -72,7 +72,7 @@ def mock_zone(api, records, settings=None, dnssec="disabled", traffic=None):
 def no_dns(monkeypatch):
     seen = []
 
-    async def fake(host, timeout=3.0):
+    async def fake(host, http=None, timeout=5.0):
         seen.append(host)
         return host != "gone.herokudns.com"
 
@@ -391,3 +391,35 @@ async def test_review_all_scorecard(make_server, api, no_dns):
     assert report["findings"][0]["severity"] == "high"
     assert report["scorecard"]["zone:example.com"]["score"] < 100
     assert all(f["severity"] != "info" for f in report["findings"])
+
+
+async def test_resolves_only_nxdomain_is_gone(api):
+    from cloudflare_mcp_server.review import DOH_URL, resolves
+
+    def answer(request):
+        status = {"gone.example": 3, "txt-only.example": 0}.get(request.url.params["name"], 2)
+        return httpx.Response(200, json={"Status": status})
+
+    api.get(DOH_URL).mock(side_effect=answer)
+    async with httpx.AsyncClient() as http:
+        assert await resolves("gone.example", http=http) is False
+        assert await resolves("txt-only.example", http=http) is True  # exists, just no A record
+        assert await resolves("servfail.example", http=http) is None
+
+
+async def test_backup_cert_is_normal(make_server, api, no_dns):
+    mock_zone(api, [], {"ssl": "strict"})
+    api.get(f"/zones/{ZONE_ID}/ssl/certificate_packs").mock(
+        return_value=ok(
+            [
+                {"type": "universal", "status": "backup_issued", "hosts": ["example.com"]},
+                {"type": "advanced", "status": "validation_timed_out", "hosts": ["a.example.com"]},
+            ],
+            result_info=PAGE,
+        )
+    )
+    report = await call(make_server(), "review_zone", {"zone_id": ZONE_ID, "include_traffic": False})
+    certs = [f for f in report["findings"] if f["id"] == "tls.cert_not_active"]
+    assert (
+        len(certs) == 1 and "validation_timed_out" in certs[0]["evidence"] and certs[0]["severity"] == "high"
+    )
