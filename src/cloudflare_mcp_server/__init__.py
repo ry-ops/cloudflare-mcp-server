@@ -12,7 +12,11 @@ __all__ = ["CloudflareMCPServer", "Config", "VERSION", "main"]
 
 
 async def _serve(config: Config) -> None:
-    server = CloudflareMCPServer(config=config)
+    try:
+        server = CloudflareMCPServer(config=config)
+    except ValueError as e:
+        print(f"cloudflare-mcp-server: {e}", file=sys.stderr)
+        sys.exit(1)
     try:
         await server.run()
     finally:

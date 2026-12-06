@@ -21,13 +21,16 @@ from .client import CloudflareAPIError, CloudflareClient
 from .config import Config
 from .context import Context
 from .registry import ToolSpec, check_args
-from .tools import ALL_SPECS
+from .tools import ALL_SPECS, TOOLSETS
 from .web import WebClient
 
 try:
     VERSION = version("cloudflare-mcp-server")
 except PackageNotFoundError:  # a source tree that isn't installed
     VERSION = "0"
+
+# Tool groups that load whatever CLOUDFLARE_TOOLSETS says.
+ALWAYS_ON = frozenset({"core", "api"})
 
 # Cloudflare error codes that mean the token is wrong or lacks a permission.
 AUTH_CODES = frozenset({6003, 6111, 9103, 9106, 9109, 10000, 10001})
@@ -97,6 +100,11 @@ class CloudflareMCPServer:
         self.context = Context(client=self.client, config=config, web=self.web)
         self.specs: dict[str, ToolSpec] = {}
         self.hidden: dict[str, str] = {}
+        unknown = (config.toolsets or frozenset()) - TOOLSETS
+        if unknown:
+            raise ValueError(
+                f"Unknown CLOUDFLARE_TOOLSETS: {', '.join(sorted(unknown))}. Toolsets: {', '.join(sorted(TOOLSETS))}"
+            )
         for spec in ALL_SPECS:
             reason = self._off_reason(spec)
             if reason:
@@ -113,6 +121,12 @@ class CloudflareMCPServer:
         )
 
     def _off_reason(self, spec: ToolSpec) -> str | None:
+        if (
+            self.config.toolsets is not None
+            and spec.group not in ALWAYS_ON
+            and spec.group not in self.config.toolsets
+        ):
+            return f"the {spec.group} toolset isn't loaded (CLOUDFLARE_TOOLSETS)"
         if self.config.read_only and not spec.read_only and not spec.available_read_only:
             return "the server is read-only (CLOUDFLARE_READ_ONLY)"
         if spec.gated and not self.config.allow_destructive:

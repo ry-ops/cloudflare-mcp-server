@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-23-f6821f" alt="23 tools">
+  <img src="https://img.shields.io/badge/tools-63-f6821f" alt="63 tools">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-3ec7ff" alt="Python 3.10+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-stdio-b58cff" alt="MCP"></a>
   <img src="https://img.shields.io/badge/A2A-agent%20card-ffb02e" alt="A2A agent card">
@@ -54,20 +54,33 @@ Docs are fetched without your token and cached for a day in `~/.cache/cloudflare
 
 ## 🧰 Dedicated tools, and the permissions they need
 
-These cover everyday jobs with friendlier inputs and outputs.
+These cover everyday jobs with friendlier inputs and outputs: they join several calls, page through results, and hide awkward request shapes. Anything they don't cover goes through `cf_api_request`. Each group is a **toolset**; `CLOUDFLARE_TOOLSETS` loads only the ones you name (the token and universal API tools are always on).
 
-| Group | Tools | Token permission |
+| Toolset | Tools | Token permission |
 |---|---|---|
-| **Token** | `verify_token` (status, expiry, the accounts it reaches, and this server's safety settings) | none |
-| **Zones** | `list_zones`, `get_zone` | Zone · Zone · Read |
-| **DNS** | `list_dns_records` (filter by type, name, content, part of a name or content, proxied, or free text), `create_dns_record`, `update_dns_record`, `delete_dns_record`* | Zone · DNS · Edit |
-| **Workers KV** | `list_kv_namespaces`, `list_kv_keys`, `read_kv_value`, `write_kv_value`, `delete_kv_value`* | Account · Workers KV Storage · Edit |
-| **Cache** | `purge_cache` (files, tags, hosts or prefixes; everything*) | Zone · Cache Purge · Purge |
-| **Analytics** | `get_zone_analytics` (requests, cache hit ratio, bandwidth, threats, page views, 4xx/5xx rates, status codes, top countries, by day) | Zone · Analytics · Read |
+| `core` | `verify_token` (status, expiry, the accounts it reaches, and this server's safety settings) | none |
+| `zones` | `list_zones`, `get_zone` | Zone · Zone · Read |
+| `dns` | `list_dns_records`, `create_dns_record`, `update_dns_record`, `delete_dns_record`*, `batch_dns_records` (atomic; deletes need *), `export_dns_records` / `import_dns_records` (BIND), `find_dns_records` (across every zone), `get_dnssec` | Zone · DNS · Edit |
+| `security` | `get_zone_settings`, `update_zone_setting` (SSL mode, min TLS, HSTS, ...), `list_certificate_packs`, `explain_rules` (every ruleset phase, readable), `list_turnstile_widgets` | Zone Settings, SSL and Certificates, Zone WAF / Account Turnstile · Read |
+| `cache` | `purge_cache` (files, tags, hosts or prefixes; everything*) | Zone · Cache Purge · Purge |
+| `analytics` | `get_zone_analytics` (requests, cache hit ratio, bandwidth, threats, page views, 4xx/5xx rates, status codes, top countries, by day) | Zone · Analytics · Read |
+| `workers` | `list_workers`, `get_worker` (bindings, secret names, compatibility, observability, workers.dev, custom domains, deployments, routes), `list_worker_routes`, `query_worker_logs` (Workers Logs: events, errors, text search, counts) | Account · Workers Scripts · Read, Workers Observability · Read |
+| `pages` | `list_pages_projects`, `list_pages_deployments` | Account · Cloudflare Pages · Read |
+| `kv` | `list_kv_namespaces`, `list_kv_keys`, `read_kv_value`, `write_kv_value`, `delete_kv_value`* | Account · Workers KV Storage · Edit |
+| `storage` | `list_r2_buckets`, `get_r2_bucket` (r2.dev access, custom domains, CORS, lifecycle), `list_d1_databases`, `d1_query` (read-only SQL only), `d1_execute` (DELETE/DROP need *), `list_queues`, `list_vectorize_indexes`, `vectorize_query` (by vector, or by text embedded with Workers AI), `list_hyperdrive_configs` | Account · Workers R2 Storage, D1, Queues, Vectorize, Hyperdrive · Read (Edit to write) |
+| `ai` | `search_ai_models`, `run_ai_model`, `list_ai_gateways`, `list_ai_gateway_logs` | Account · Workers AI, AI Gateway · Read (Workers AI · Edit to run) |
+| `zerotrust` | `list_access_apps` (with policies), `list_access_service_tokens`, `list_tunnels`, `list_gateway_rules` | Account · Access: Apps and Policies, Service Tokens, Cloudflare Tunnel, Zero Trust · Read |
+| `email` | `get_email_routing` (status, rules, required DNS) | Zone · Email Routing Rules · Read |
+| `network` | `list_load_balancers` (pools and origin health), `list_registrar_domains` (expiry, auto-renew, lock) | Load Balancing, Registrar: Domains · Read |
+| `logs` | `get_audit_logs` (who changed what; views hidden by default) | Account · Access: Audit Logs · Read |
+| `account` | `list_account_members` (2FA, roles), `list_api_tokens` (expiry, last use, IP limits; never values) | Account Settings · Read, API Tokens · Read |
+| `radar` | `radar_domain` (popularity rank) | Account · Radar · Read |
+
+The universal tools (`api`: `cf_api_search`, `cf_api_describe`, `cf_api_request`, `cf_graphql`, `cf_graphql_schema`) and the docs tools (`docs`) are listed above.
 
 \* **Off until you turn them on.** Deletes and purge-everything can't be undone, so they need `CLOUDFLARE_ALLOW_DESTRUCTIVE=true`. Until then, the delete tools aren't offered to the model at all.
 
-Of the 23 tools, 17 only read. `cf_api_request` can write, the four dedicated write tools create and update DNS records, write KV values and purge the cache, and the two deletes appear when you allow them. The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
+Of the 63 tools, 51 only read. Twelve can write: `cf_api_request`, the DNS create/update/batch/import tools, `update_zone_setting`, `purge_cache`, `write_kv_value`, `d1_execute`, `run_ai_model` and the two gated deletes. In read-only mode none of them are offered (`cf_api_request` stays, limited to GET). The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
 
 **Good to know**
 
@@ -75,6 +88,8 @@ Of the 23 tools, 17 only read. `cf_api_request` can write, the four dedicated wr
 - Account tools use `CLOUDFLARE_ACCOUNT_ID`, or the token's only account when it reaches just one.
 - Lists return `{count, items, more_available}`. Pass `all_pages: true` to read every page, up to `CLOUDFLARE_MAX_ITEMS`.
 - `update_dns_record` changes only the fields you pass. Everything else, including `proxied`, stays as it is.
+- `get_worker` lists secret *names* and hides plain-text variable values unless you pass `include_values`. Hyperdrive passwords and token values are never returned.
+- A tool that reads several things reports a part it couldn't read (for example a missing permission) as an `error` field instead of failing as a whole.
 - Failed calls come back as MCP errors with Cloudflare's own error codes and a hint.
 
 ## 🚀 Setup
@@ -129,6 +144,7 @@ The server reads only environment variables.
 | `CLOUDFLARE_READ_ONLY` | `false` | Offer only tools that read. Any value other than `false`, `0`, `no` or `off` turns it on, so a typo can't turn writes on. |
 | `CLOUDFLARE_ALLOW_DESTRUCTIVE` | `false` | Allow deletes and purge-everything. Only `true`, `1`, `yes` or `on` turns it on. |
 | `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` |
+| `CLOUDFLARE_TOOLSETS` | `all` | Comma-separated toolsets to load, e.g. `dns,workers,storage`. Fewer tools means less context for the model. `core` and `api` are always on. |
 | `CLOUDFLARE_MAX_OUTPUT_CHARS` | `80000` | Longest tool result. Longer results are cut, with a note. |
 | `CLOUDFLARE_CACHE_DIR` | `~/.cache/cloudflare-mcp-server` | Where docs pages are cached (one day) |
 | `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).

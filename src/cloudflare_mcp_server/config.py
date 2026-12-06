@@ -49,6 +49,8 @@ class Config:
     allow_destructive: bool = False
     max_items: int = DEFAULT_MAX_ITEMS
     max_output_chars: int = DEFAULT_MAX_OUTPUT_CHARS
+    # None means every toolset.
+    toolsets: frozenset[str] | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -59,7 +61,14 @@ class Config:
                 "CLOUDFLARE_API_TOKEN is not set. Create a token at "
                 "https://dash.cloudflare.com/profile/api-tokens and pass it in the server's env."
             )
+        raw_sets = (env.get("CLOUDFLARE_TOOLSETS") or "").strip().lower()
+        toolsets = (
+            None
+            if raw_sets in ("", "all")
+            else frozenset(s.strip() for s in raw_sets.split(",") if s.strip())
+        )
         return cls(
+            toolsets=toolsets,
             api_token=token,
             account_id=(env.get("CLOUDFLARE_ACCOUNT_ID") or "").strip() or None,
             read_only=read_only_from(env.get("CLOUDFLARE_READ_ONLY")),

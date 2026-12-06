@@ -137,7 +137,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ruff configuration for code quality
 - pytest-ready structure (tests to be implemented)
 
-## [Unreleased]
+## [1.4.0] - 2026-12-06
+
+### Added
+- **Toolsets.** Tools are grouped by product and `CLOUDFLARE_TOOLSETS` (default `all`) loads only the groups you name; `core` and `api` are always on. An unknown name stops the server with the list of valid ones.
+- **dns**: `batch_dns_records` (atomic posts/patches/puts/deletes; deletes need `CLOUDFLARE_ALLOW_DESTRUCTIVE`), `export_dns_records` and `import_dns_records` (BIND), `find_dns_records` across every zone, `get_dnssec`.
+- **security**: `get_zone_settings` (reads settings one by one; the all-settings endpoint is deprecated), `update_zone_setting`, `list_certificate_packs`, `explain_rules` (every ruleset phase as readable rules), `list_turnstile_widgets`.
+- **workers**: `list_workers`, `get_worker` (bindings, secret names, compatibility, observability, workers.dev, custom domains, deployments, optional routes), `list_worker_routes`, `query_worker_logs` (Workers Logs telemetry: events, errors, text search, grouped counts).
+- **pages**: `list_pages_projects`, `list_pages_deployments`.
+- **storage**: `list_r2_buckets`, `get_r2_bucket`, `list_d1_databases`, `d1_query` (read-only SQL only), `d1_execute`, `list_queues`, `list_vectorize_indexes`, `vectorize_query` (by vector, or by text embedded with a matching Workers AI model), `list_hyperdrive_configs` (no passwords).
+- **ai**: `search_ai_models`, `run_ai_model`, `list_ai_gateways`, `list_ai_gateway_logs`.
+- **zerotrust**: `list_access_apps`, `list_access_service_tokens`, `list_tunnels`, `list_gateway_rules`.
+- **email** `get_email_routing`; **network** `list_load_balancers`, `list_registrar_domains`; **logs** `get_audit_logs`; **account** `list_account_members`, `list_api_tokens`; **radar** `radar_domain`.
+- Every new tool declares the API operations it uses, and a test checks they exist in the bundled spec and aren't deprecated.
 
 ### Planned Features
 - Automated tests with pytest
@@ -185,3 +197,4 @@ This is a complete rewrite in Python. Key differences:
 - Same functionality, different implementation
 
 *Note: This is version 1.0.0 - the initial Python release.*
+

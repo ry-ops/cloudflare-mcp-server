@@ -26,6 +26,17 @@ SKILLS = {
     "cache": ("cache_management", "Purge cached content by URL, tag, host, prefix or everything"),
     "kv": ("kv_storage", "Workers KV namespaces, keys and values"),
     "analytics": ("analytics", "Zone traffic from the GraphQL Analytics API"),
+    "security": ("security", "Zone settings, SSL/TLS certificates, rules and Turnstile"),
+    "workers": ("workers", "Workers: scripts, bindings, routes, deployments and logs"),
+    "pages": ("pages", "Pages projects and deployments"),
+    "storage": ("storage", "R2, D1, Queues, Vectorize and Hyperdrive"),
+    "ai": ("ai", "Workers AI models and AI Gateway"),
+    "zerotrust": ("zero_trust", "Access applications, service tokens, Tunnels and Gateway rules"),
+    "email": ("email", "Email Routing"),
+    "network": ("network", "Load balancing and Registrar"),
+    "logs": ("logs", "Account audit logs"),
+    "account": ("account", "Account members and API tokens"),
+    "radar": ("radar", "Cloudflare Radar"),
 }
 
 PERMISSIONS = {
