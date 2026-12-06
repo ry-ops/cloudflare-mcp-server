@@ -157,7 +157,12 @@ async def query_worker_logs(ctx: Context, args: dict[str, Any]) -> Any:
     if "events" in result:
         events = (result.get("events") or {}).get("events") or []
         return {"count": len(events), "events": events}
-    return {"calculations": result.get("calculations")}
+    counts = []
+    for calc in result.get("calculations") or []:
+        for agg in calc.get("aggregates") or []:
+            counts.append({"group": agg.get("groupKey"), "count": agg.get("count", agg.get("value"))})
+    counts.sort(key=lambda c: -(c["count"] or 0))
+    return {"group_by": args["group_by"], "groups": len(counts), "counts": counts}
 
 
 async def list_pages_projects(ctx: Context, args: dict[str, Any]) -> list[dict[str, Any]]:

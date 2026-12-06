@@ -292,7 +292,18 @@ async def list_api_tokens(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 
 async def radar_domain(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     domain = quote(args["domain"].strip().lower(), safe="")
-    return await ctx.client.get_result(f"/radar/ranking/domain/{domain}", {"includeTopLocations": True}) or {}
+    result = (
+        await ctx.client.get_result(f"/radar/ranking/domain/{domain}", {"includeTopLocations": True}) or {}
+    )
+    details = result.get("details_0") or {}
+    return {
+        "domain": args["domain"].strip().lower(),
+        "rank": details.get("rank"),
+        "bucket": details.get("bucket"),
+        "categories": [c.get("name") for c in details.get("categories") or []],
+        "top_locations": details.get("top_locations") or [],
+        "as_of": ((result.get("meta") or {}).get("dateRange") or [{}])[0].get("endTime"),
+    }
 
 
 SPECS = [

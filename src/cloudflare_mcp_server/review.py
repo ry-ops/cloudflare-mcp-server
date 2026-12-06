@@ -7,8 +7,6 @@ that can't run (a missing token permission, say) is reported as skipped, not as 
 
 from __future__ import annotations
 
-import asyncio
-import socket
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -128,18 +126,29 @@ class Review:
 
 # ----- DNS lookups (patched in tests) -----
 
+DOH_URL = "https://cloudflare-dns.com/dns-query"
 
-async def resolves(host: str, timeout: float = 3.0) -> bool | None:
-    """True if the name resolves, False if it doesn't exist, None if the lookup itself failed."""
-    loop = asyncio.get_running_loop()
+
+async def resolves(host: str, http: httpx.AsyncClient | None = None, timeout: float = 5.0) -> bool | None:
+    """True if the name exists, False if it doesn't (NXDOMAIN), None if the lookup failed.
+
+    Asks Cloudflare's public resolver over DNS-over-HTTPS. A name that exists but has no address
+    (a DKIM key name with only TXT, say) counts as existing: only NXDOMAIN means it's gone.
+    """
+    client = http or httpx.AsyncClient(timeout=timeout)
     try:
-        await asyncio.wait_for(loop.getaddrinfo(host, None), timeout)
-        return True
-    except socket.gaierror as e:
-        gone = {socket.EAI_NONAME, getattr(socket, "EAI_NODATA", socket.EAI_NONAME)}
-        return False if e.errno in gone else None
-    except (asyncio.TimeoutError, OSError):
+        response = await client.get(
+            DOH_URL, params={"name": host, "type": "A"}, headers={"accept": "application/dns-json"}
+        )
+        status = response.json().get("Status")
+    except (httpx.HTTPError, ValueError):
         return None
+    finally:
+        if http is None:
+            await client.aclose()
+    if status == 3:
+        return False
+    return True if status == 0 else None
 
 
 def _txt(record: dict[str, Any]) -> str:

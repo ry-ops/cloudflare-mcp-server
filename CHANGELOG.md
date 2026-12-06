@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.2] - 2026-12-06
+
+### Fixed
+Found by the first live run against a real account:
+- **Dangling-CNAME check reported DKIM keys as takeover risks.** It used the local resolver's address lookup, so a name that exists but has only TXT records (Proton's DKIM targets, for example) looked gone. It now asks Cloudflare's public resolver over DNS-over-HTTPS and reports only NXDOMAIN. Names inside your own zones are still not looked up.
+- **`backup_issued` certificate packs were reported as problems.** Only expired, timed-out, pending-validation and pending-expiration packs are reported now.
+- `query_worker_logs` with `group_by` returns compact `{group, count}` rows, largest first.
+- `radar_domain` returns `{domain, rank, bucket, categories, top_locations, as_of}` instead of the raw `details_0` wrapper.
+
 ## [1.7.1] - 2026-12-06
 
 ### Added
