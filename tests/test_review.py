@@ -125,10 +125,8 @@ async def test_review_zone(make_server, api, no_dns):
         "dns.dmarc_none",
         "dns.caa_missing",
     } <= found
-    assert (
     # Only the outside name was looked up; names inside your own zones aren't.
     assert no_dns == ["gone.herokudns.com"]
-    )  # names inside your zones aren't looked up
     dangling = next(f for f in report["findings"] if f["id"] == "dns.dangling_cname")
     assert (
         dangling["severity"] == "high"
