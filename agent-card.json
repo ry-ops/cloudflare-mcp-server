@@ -1,55 +1,85 @@
 {
   "name": "Cloudflare MCP Agent",
-  "description": "A Model Context Protocol (MCP) agent that provides seamless integration with the Cloudflare API. Manages DNS, zones, Workers KV storage, cache operations, and analytics through standardized agent-to-agent communication.",
-  "version": "1.0.0",
+  "description": "An MCP server for the Cloudflare API: zones, DNS, cache, Workers KV and traffic analytics, with read-only and destructive-action switches.",
+  "version": "1.1.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
-    "streaming": true,
-    "tasks": true,
+    "streaming": false,
+    "tasks": false,
     "async": true,
     "batch_operations": false
   },
+  "tool_count": 14,
   "skills": [
     {
+      "name": "token",
+      "description": "Check the API token, its expiry and the accounts it reaches",
+      "operations": [
+        {
+          "name": "verify_token",
+          "description": "Check the API token: whether it is active, when it expires, and which accounts it can reach, plus this server's safety settings. Call this first when anything returns 401 or 403.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {}
+        }
+      ]
+    },
+    {
       "name": "zone_management",
-      "description": "Manage Cloudflare zones (domains) including listing, querying, and retrieving detailed zone information",
+      "description": "List zones (domains) and read a zone's details",
       "operations": [
         {
           "name": "list_zones",
-          "description": "List all zones in the Cloudflare account with optional filtering by name and status",
+          "description": "List zones (domains) the token can see: ID, name, status, plan and name servers. Filter by name, status or account.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
           "parameters": {
             "name": {
               "type": "string",
               "required": false,
-              "description": "Filter zones by name"
+              "description": "Exact zone name, e.g. example.com"
             },
             "status": {
               "type": "string",
               "required": false,
-              "enum": ["active", "pending", "initializing", "moved", "deleted", "deactivated"],
-              "description": "Filter by zone status"
+              "description": "Zone status: initializing, pending, active or moved"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Only zones in this account"
             },
             "page": {
-              "type": "number",
+              "type": "integer",
               "required": false,
-              "description": "Page number for pagination"
+              "description": "Page number (default 1)"
             },
             "per_page": {
-              "type": "number",
+              "type": "integer",
               "required": false,
-              "description": "Number of zones per page (max: 50)"
+              "description": "Items per page (default 20, max 50)"
+            },
+            "all_pages": {
+              "type": "boolean",
+              "required": false,
+              "description": "Read every page, up to CLOUDFLARE_MAX_ITEMS items (default 1000)"
             }
           }
         },
         {
           "name": "get_zone",
-          "description": "Get detailed information about a specific zone",
+          "description": "Full details of one zone, by ID or by domain name.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID to query"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             }
           }
         }
@@ -57,220 +87,221 @@
     },
     {
       "name": "dns_management",
-      "description": "Comprehensive DNS record management including creation, updates, deletion, and querying of all DNS record types",
+      "description": "List, create, update and delete DNS records",
       "operations": [
         {
           "name": "list_dns_records",
-          "description": "List DNS records for a zone with optional filtering",
+          "description": "List a zone's DNS records. Filter by exact type, name or content, by part of a name or content (name_contains, content_contains), by proxied, or with a free-text search.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             },
             "type": {
               "type": "string",
               "required": false,
-              "description": "DNS record type (A, AAAA, CNAME, TXT, MX, etc.)"
+              "description": "Record type: A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, HTTPS, SVCB, PTR, DS, ..."
             },
             "name": {
               "type": "string",
               "required": false,
-              "description": "DNS record name to filter by"
+              "description": "Exact full record name, e.g. www.example.com"
+            },
+            "name_contains": {
+              "type": "string",
+              "required": false,
+              "description": "Part of the record name"
             },
             "content": {
               "type": "string",
               "required": false,
-              "description": "DNS record content to filter by"
+              "description": "Exact content, e.g. an IP address"
+            },
+            "content_contains": {
+              "type": "string",
+              "required": false,
+              "description": "Part of the content"
+            },
+            "proxied": {
+              "type": "boolean",
+              "required": false,
+              "description": "Only proxied (true) or DNS-only (false)"
+            },
+            "search": {
+              "type": "string",
+              "required": false,
+              "description": "Free text across name, content and comment"
+            },
+            "page": {
+              "type": "integer",
+              "required": false,
+              "description": "Page number (default 1)"
+            },
+            "per_page": {
+              "type": "integer",
+              "required": false,
+              "description": "Items per page (default 100, max 5000)"
+            },
+            "all_pages": {
+              "type": "boolean",
+              "required": false,
+              "description": "Read every page, up to CLOUDFLARE_MAX_ITEMS items (default 1000)"
             }
           }
         },
         {
           "name": "create_dns_record",
-          "description": "Create a new DNS record with full support for all record types and Cloudflare features",
+          "description": "Create a DNS record. Give content for simple types (A, AAAA, CNAME, TXT, MX, NS, PTR) or data for structured ones (SRV, CAA, HTTPS, ...). TTL defaults to automatic.",
+          "read_only": false,
+          "destructive": false,
+          "needs_allow_destructive": false,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             },
             "type": {
               "type": "string",
               "required": true,
-              "description": "DNS record type"
+              "description": "Record type: A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, HTTPS, SVCB, PTR, DS, ..."
             },
             "name": {
               "type": "string",
               "required": true,
-              "description": "DNS record name"
+              "description": "Record name: www, @ for the apex, or the full name"
             },
             "content": {
               "type": "string",
-              "required": true,
-              "description": "DNS record content"
+              "required": false,
+              "description": "Record content, e.g. 203.0.113.10"
             },
             "ttl": {
-              "type": "number",
+              "type": "integer",
               "required": false,
-              "description": "Time to live (1 = automatic)"
+              "description": "Time to live in seconds: 1 means automatic, otherwise 30-86400"
             },
             "proxied": {
               "type": "boolean",
               "required": false,
-              "description": "Whether to proxy through Cloudflare"
+              "description": "Send traffic through Cloudflare (A, AAAA and CNAME only)"
+            },
+            "priority": {
+              "type": "integer",
+              "required": false,
+              "description": "Priority (MX, URI)"
+            },
+            "comment": {
+              "type": "string",
+              "required": false,
+              "description": "A note on the record"
+            },
+            "tags": {
+              "type": "array",
+              "required": false,
+              "description": "Tags as name:value strings (paid plans)"
+            },
+            "data": {
+              "type": "object",
+              "required": false,
+              "description": "Structured content for SRV, CAA, CERT, DNSKEY, DS, HTTPS, LOC, NAPTR, SMIMEA, SSHFP, SVCB, TLSA and URI records, instead of content"
+            },
+            "settings": {
+              "type": "object",
+              "required": false,
+              "description": "Record settings, e.g. {\"flatten_cname\": true} or {\"ipv4_only\": true}"
             }
           }
         },
         {
           "name": "update_dns_record",
-          "description": "Update an existing DNS record",
+          "description": "Change a DNS record. Only the fields you pass change; everything else (proxied, TTL, comment, tags) stays as it is.",
+          "read_only": false,
+          "destructive": false,
+          "needs_allow_destructive": false,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             },
             "record_id": {
               "type": "string",
               "required": true,
-              "description": "The DNS record ID"
+              "description": "DNS record ID (from list_dns_records)"
             },
             "type": {
               "type": "string",
-              "required": true,
-              "description": "DNS record type"
+              "required": false,
+              "description": "Record type: A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, HTTPS, SVCB, PTR, DS, ..."
             },
             "name": {
               "type": "string",
-              "required": true,
-              "description": "DNS record name"
+              "required": false,
+              "description": "New record name"
             },
             "content": {
               "type": "string",
-              "required": true,
-              "description": "DNS record content"
+              "required": false,
+              "description": "New content"
+            },
+            "ttl": {
+              "type": "integer",
+              "required": false,
+              "description": "Time to live in seconds: 1 means automatic, otherwise 30-86400"
+            },
+            "proxied": {
+              "type": "boolean",
+              "required": false,
+              "description": "Send traffic through Cloudflare (A, AAAA and CNAME only)"
+            },
+            "priority": {
+              "type": "integer",
+              "required": false,
+              "description": "Priority (MX, URI)"
+            },
+            "comment": {
+              "type": "string",
+              "required": false,
+              "description": "A note on the record"
+            },
+            "tags": {
+              "type": "array",
+              "required": false,
+              "description": "Tags as name:value strings (paid plans)"
+            },
+            "data": {
+              "type": "object",
+              "required": false,
+              "description": "Structured content for SRV, CAA, CERT, DNSKEY, DS, HTTPS, LOC, NAPTR, SMIMEA, SSHFP, SVCB, TLSA and URI records, instead of content"
+            },
+            "settings": {
+              "type": "object",
+              "required": false,
+              "description": "Record settings, e.g. {\"flatten_cname\": true} or {\"ipv4_only\": true}"
             }
           }
         },
         {
           "name": "delete_dns_record",
-          "description": "Delete a DNS record from a zone",
+          "description": "Delete a DNS record. It takes effect at once and can't be undone.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": true,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             },
             "record_id": {
               "type": "string",
               "required": true,
-              "description": "The DNS record ID to delete"
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "kv_storage",
-      "description": "Workers KV key-value storage operations for distributed data storage with metadata support",
-      "operations": [
-        {
-          "name": "list_kv_namespaces",
-          "description": "List all Workers KV namespaces in the account",
-          "parameters": {
-            "account_id": {
-              "type": "string",
-              "required": false,
-              "description": "Account ID (uses default from config if not provided)"
-            }
-          }
-        },
-        {
-          "name": "read_kv_value",
-          "description": "Read a value from KV storage by key",
-          "parameters": {
-            "namespace_id": {
-              "type": "string",
-              "required": true,
-              "description": "The KV namespace ID"
-            },
-            "key": {
-              "type": "string",
-              "required": true,
-              "description": "The key to read"
-            },
-            "account_id": {
-              "type": "string",
-              "required": false,
-              "description": "Account ID (uses default from config if not provided)"
-            }
-          }
-        },
-        {
-          "name": "write_kv_value",
-          "description": "Write a key-value pair to KV storage with optional TTL and metadata",
-          "parameters": {
-            "namespace_id": {
-              "type": "string",
-              "required": true,
-              "description": "The KV namespace ID"
-            },
-            "key": {
-              "type": "string",
-              "required": true,
-              "description": "The key to write"
-            },
-            "value": {
-              "type": "string",
-              "required": true,
-              "description": "The value to store"
-            },
-            "expiration_ttl": {
-              "type": "number",
-              "required": false,
-              "description": "Number of seconds for the key to expire"
-            },
-            "metadata": {
-              "type": "object",
-              "required": false,
-              "description": "Arbitrary JSON metadata"
-            }
-          }
-        },
-        {
-          "name": "delete_kv_value",
-          "description": "Delete a key from KV storage",
-          "parameters": {
-            "namespace_id": {
-              "type": "string",
-              "required": true,
-              "description": "The KV namespace ID"
-            },
-            "key": {
-              "type": "string",
-              "required": true,
-              "description": "The key to delete"
-            }
-          }
-        },
-        {
-          "name": "list_kv_keys",
-          "description": "List all keys in a KV namespace with prefix filtering",
-          "parameters": {
-            "namespace_id": {
-              "type": "string",
-              "required": true,
-              "description": "The KV namespace ID"
-            },
-            "prefix": {
-              "type": "string",
-              "required": false,
-              "description": "Filter keys by prefix"
-            },
-            "limit": {
-              "type": "number",
-              "required": false,
-              "description": "Maximum number of keys to return"
+              "description": "DNS record ID (from list_dns_records)"
             }
           }
         }
@@ -278,36 +309,215 @@
     },
     {
       "name": "cache_management",
-      "description": "Cloudflare cache purging and invalidation operations",
+      "description": "Purge cached content by URL, tag, host, prefix or everything",
       "operations": [
         {
           "name": "purge_cache",
-          "description": "Purge cached content by zone, specific files, tags, or hosts",
+          "description": "Purge cached content for a zone: specific URLs (files), cache tags, hosts or URL prefixes, one kind per call. purge_everything empties the whole zone's cache and needs CLOUDFLARE_ALLOW_DESTRUCTIVE=true.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": false,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID"
-            },
-            "purge_everything": {
-              "type": "boolean",
-              "required": false,
-              "description": "Purge all cached content for the zone"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             },
             "files": {
               "type": "array",
               "required": false,
-              "description": "Array of URLs to purge"
+              "description": "Full URLs to purge, e.g. https://example.com/app.css"
             },
             "tags": {
               "type": "array",
               "required": false,
-              "description": "Array of cache tags to purge"
+              "description": "Cache tags (Cache-Tag header values)"
             },
             "hosts": {
               "type": "array",
               "required": false,
-              "description": "Array of hosts to purge"
+              "description": "Hostnames, e.g. www.example.com"
+            },
+            "prefixes": {
+              "type": "array",
+              "required": false,
+              "description": "URL prefixes without scheme, e.g. example.com/assets/"
+            },
+            "purge_everything": {
+              "type": "boolean",
+              "required": false,
+              "description": "Purge the whole zone's cache"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "kv_storage",
+      "description": "Workers KV namespaces, keys and values",
+      "operations": [
+        {
+          "name": "list_kv_namespaces",
+          "description": "List the account's Workers KV namespaces (ID and title).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "page": {
+              "type": "integer",
+              "required": false,
+              "description": "Page number (default 1)"
+            },
+            "per_page": {
+              "type": "integer",
+              "required": false,
+              "description": "Items per page (default 20, max 1000)"
+            },
+            "all_pages": {
+              "type": "boolean",
+              "required": false,
+              "description": "Read every page, up to CLOUDFLARE_MAX_ITEMS items (default 1000)"
+            }
+          }
+        },
+        {
+          "name": "list_kv_keys",
+          "description": "List keys in a KV namespace, with expiration and metadata. Filter by prefix.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "namespace_id": {
+              "type": "string",
+              "required": true,
+              "description": "KV namespace ID (from list_kv_namespaces)"
+            },
+            "prefix": {
+              "type": "string",
+              "required": false,
+              "description": "Only keys starting with this"
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Keys per page (default 1000)"
+            },
+            "cursor": {
+              "type": "string",
+              "required": false,
+              "description": "next_cursor from the previous call"
+            },
+            "all_pages": {
+              "type": "boolean",
+              "required": false,
+              "description": "Read every page, up to CLOUDFLARE_MAX_ITEMS items (default 1000)"
+            }
+          }
+        },
+        {
+          "name": "read_kv_value",
+          "description": "Read one value from a KV namespace. Values over 100,000 characters are cut. include_metadata also returns the key's metadata.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "namespace_id": {
+              "type": "string",
+              "required": true,
+              "description": "KV namespace ID (from list_kv_namespaces)"
+            },
+            "key": {
+              "type": "string",
+              "required": true,
+              "description": "Key name (any characters; it is URL-encoded for you)"
+            },
+            "include_metadata": {
+              "type": "boolean",
+              "required": false,
+              "description": "Also read the key's metadata"
+            }
+          }
+        },
+        {
+          "name": "write_kv_value",
+          "description": "Write a value to a KV namespace, replacing any existing value. Optionally set an expiry (expiration_ttl in seconds, at least 60, or expiration as a Unix time) and JSON metadata.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "namespace_id": {
+              "type": "string",
+              "required": true,
+              "description": "KV namespace ID (from list_kv_namespaces)"
+            },
+            "key": {
+              "type": "string",
+              "required": true,
+              "description": "Key name (any characters; it is URL-encoded for you)"
+            },
+            "value": {
+              "type": "string",
+              "required": true,
+              "description": "The value to store"
+            },
+            "expiration_ttl": {
+              "type": "integer",
+              "required": false,
+              "description": "Seconds until the key expires"
+            },
+            "expiration": {
+              "type": "integer",
+              "required": false,
+              "description": "Unix time (seconds) when the key expires"
+            },
+            "metadata": {
+              "type": "object",
+              "required": false,
+              "description": "JSON metadata to store with the key (up to 1024 bytes)"
+            }
+          }
+        },
+        {
+          "name": "delete_kv_value",
+          "description": "Delete a key from a KV namespace. It can't be undone.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": true,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "namespace_id": {
+              "type": "string",
+              "required": true,
+              "description": "KV namespace ID (from list_kv_namespaces)"
+            },
+            "key": {
+              "type": "string",
+              "required": true,
+              "description": "Key name (any characters; it is URL-encoded for you)"
             }
           }
         }
@@ -315,26 +525,29 @@
     },
     {
       "name": "analytics",
-      "description": "Zone analytics and performance metrics retrieval",
+      "description": "Zone traffic from the GraphQL Analytics API",
       "operations": [
         {
           "name": "get_zone_analytics",
-          "description": "Get analytics data including requests, bandwidth, threats, and pageviews",
+          "description": "Traffic for a zone over a date range (default: the last 7 days, by UTC day): requests, cache hit ratio, bandwidth, threats, page views, 4xx/5xx error rates, status codes, top countries and a daily breakdown. Uses the GraphQL Analytics API; how far back you can go depends on the plan.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
           "parameters": {
             "zone_id": {
               "type": "string",
               "required": true,
-              "description": "The zone ID"
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
             },
             "since": {
               "type": "string",
               "required": false,
-              "description": "Start time (ISO 8601 format or relative like '-1440')"
+              "description": "Start: YYYY-MM-DD, an ISO time, or a span like 7d, 24h, 2w"
             },
             "until": {
               "type": "string",
               "required": false,
-              "description": "End time (ISO 8601 format or relative like '-0')"
+              "description": "End (default today): same formats as since"
             }
           }
         }
@@ -347,11 +560,23 @@
     "env_variables": {
       "CLOUDFLARE_API_TOKEN": {
         "required": true,
-        "description": "Cloudflare API token with appropriate permissions"
+        "description": "Cloudflare API token"
       },
       "CLOUDFLARE_ACCOUNT_ID": {
         "required": false,
-        "description": "Cloudflare account ID (required for KV operations)"
+        "description": "Account for KV tools (default: the token's only account)"
+      },
+      "CLOUDFLARE_READ_ONLY": {
+        "required": false,
+        "description": "Offer only tools that read"
+      },
+      "CLOUDFLARE_ALLOW_DESTRUCTIVE": {
+        "required": false,
+        "description": "Allow deletes and purge-everything (off by default)"
+      },
+      "CLOUDFLARE_MAX_ITEMS": {
+        "required": false,
+        "description": "Most items a list returns with all_pages (default 1000)"
       }
     },
     "permissions": {
@@ -373,21 +598,33 @@
     "commands": {
       "uv": {
         "command": "uv",
-        "args": ["--directory", "/path/to/cloudflare-mcp-server", "run", "cloudflare-mcp-server"],
-        "description": "Recommended: Run using uv for faster dependency management"
+        "args": [
+          "--directory",
+          "/path/to/cloudflare-mcp-server",
+          "run",
+          "cloudflare-mcp-server"
+        ],
+        "description": "Recommended"
       },
-      "python": {
-        "command": "python",
-        "args": ["-m", "cloudflare_mcp_server"],
-        "description": "Alternative: Run using Python directly"
+      "docker": {
+        "command": "docker",
+        "args": [
+          "run",
+          "-i",
+          "--rm",
+          "-e",
+          "CLOUDFLARE_API_TOKEN",
+          "cloudflare-mcp-server"
+        ],
+        "description": "After docker build -t cloudflare-mcp-server ."
       }
     }
   },
   "dependencies": {
     "python": ">=3.10",
     "packages": [
-      "mcp>=1.1.2",
-      "httpx>=0.27.0"
+      "mcp>=2.3,<3",
+      "httpx>=0.28.1,<1"
     ]
   },
   "metadata": {
@@ -395,7 +632,15 @@
     "repository": "https://github.com/ry-ops/cloudflare-mcp-server",
     "documentation": "https://github.com/ry-ops/cloudflare-mcp-server/blob/main/README.md",
     "examples": "https://github.com/ry-ops/cloudflare-mcp-server/blob/main/EXAMPLES.md",
-    "tags": ["cloudflare", "dns", "cdn", "workers", "kv-storage", "cache", "analytics"],
+    "tags": [
+      "cloudflare",
+      "dns",
+      "cdn",
+      "workers",
+      "kv-storage",
+      "cache",
+      "analytics"
+    ],
     "category": "infrastructure"
   }
 }

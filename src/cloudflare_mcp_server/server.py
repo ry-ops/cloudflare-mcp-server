@@ -1,0 +1,155 @@
+"""The MCP server: lists the tools this configuration allows and runs them."""
+
+from __future__ import annotations
+
+import json
+from importlib.metadata import PackageNotFoundError, version
+from typing import Any
+
+import httpx
+from mcp.server import Server, ServerRequestContext
+from mcp.types import (
+    CallToolRequestParams,
+    CallToolResult,
+    ListToolsResult,
+    PaginatedRequestParams,
+    TextContent,
+    Tool,
+)
+
+from .client import CloudflareAPIError, CloudflareClient
+from .config import Config
+from .context import Context
+from .registry import ToolSpec, check_args
+from .tools import ALL_SPECS
+
+try:
+    VERSION = version("cloudflare-mcp-server")
+except PackageNotFoundError:  # a source tree that isn't installed
+    VERSION = "0"
+
+# Cloudflare error codes that mean the token is wrong or lacks a permission.
+AUTH_CODES = frozenset({6003, 6111, 9103, 9106, 9109, 10000, 10001})
+
+
+def instructions(config: Config, hidden: list[str]) -> str:
+    lines = [
+        "Cloudflare API tools. Pass zone_id as a zone ID or a domain name; account-scoped tools "
+        "default to the configured account, or the token's only account.",
+        "List tools return {count, items, more_available}; pass all_pages: true to read every page.",
+        "On a 401/403 or authentication error, call verify_token and tell the user which permission "
+        "the token needs.",
+    ]
+    if config.read_only:
+        lines.append("This server is read-only (CLOUDFLARE_READ_ONLY): tools that change things are off.")
+    if hidden:
+        lines.append(
+            f"Switched off until the user sets CLOUDFLARE_ALLOW_DESTRUCTIVE=true: {', '.join(hidden)}; "
+            "purge_everything also needs it."
+        )
+    return " ".join(lines)
+
+
+def _dump(value: Any) -> str:
+    # Compact JSON: indentation costs tokens on every large result.
+    return json.dumps(value, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def _hint(error: CloudflareAPIError) -> str | None:
+    if error.status in (401, 403) or AUTH_CODES & set(error.codes):
+        return (
+            "The token is invalid or lacks a permission for this call. Run verify_token, and check "
+            "the token's permissions and zone/account resources in the Cloudflare dashboard."
+        )
+    if error.status == 429:
+        return "Rate limited by Cloudflare (1,200 requests per 5 minutes per user). Wait and retry."
+    if error.status == 404:
+        return "Not found: check the IDs, and that the token can see this zone or account."
+    return None
+
+
+class CloudflareMCPServer:
+    """The tools allowed by a Config, served over MCP."""
+
+    def __init__(
+        self,
+        api_token: str | None = None,
+        account_id: str | None = None,
+        *,
+        config: Config | None = None,
+        http: httpx.AsyncClient | None = None,
+    ) -> None:
+        if config is None:
+            if not api_token:
+                raise ValueError("api_token or config is required")
+            config = Config(api_token=api_token, account_id=account_id)
+        self.config = config
+        self.client = CloudflareClient(config.api_token, http=http)
+        self.context = Context(client=self.client, config=config)
+        self.specs: dict[str, ToolSpec] = {}
+        self.hidden: dict[str, str] = {}
+        for spec in ALL_SPECS:
+            reason = self._off_reason(spec)
+            if reason:
+                self.hidden[spec.name] = reason
+            else:
+                self.specs[spec.name] = spec
+        gated = [n for n, r in self.hidden.items() if "ALLOW_DESTRUCTIVE" in r]
+        self.server = Server(
+            "cloudflare-mcp-server",
+            version=VERSION,
+            instructions=instructions(config, gated),
+            on_list_tools=self._on_list_tools,
+            on_call_tool=self._on_call_tool,
+        )
+
+    def _off_reason(self, spec: ToolSpec) -> str | None:
+        if self.config.read_only and not spec.read_only:
+            return "the server is read-only (CLOUDFLARE_READ_ONLY)"
+        if spec.gated and not self.config.allow_destructive:
+            return "destructive tools are off (set CLOUDFLARE_ALLOW_DESTRUCTIVE=true)"
+        return None
+
+    def list_tools(self) -> list[Tool]:
+        return [spec.to_tool() for spec in self.specs.values()]
+
+    async def call_tool(self, name: str, arguments: dict[str, Any] | None) -> CallToolResult:
+        args = dict(arguments or {})
+        try:
+            spec = self.specs.get(name)
+            if spec is None:
+                if name in self.hidden:
+                    raise PermissionError(f"{name} is switched off: {self.hidden[name]}")
+                raise ValueError(f"Unknown tool: {name}")
+            check_args(spec, args)
+            result = await spec.handler(self.context, args)
+            return CallToolResult(content=[TextContent(type="text", text=_dump(result))], is_error=False)
+        except CloudflareAPIError as e:
+            payload = e.to_dict()
+            hint = _hint(e)
+            if hint:
+                payload["hint"] = hint
+        except (ValueError, PermissionError, KeyError) as e:
+            payload = {"error": str(e) or type(e).__name__}
+        except httpx.HTTPError as e:
+            payload = {"error": f"Couldn't reach the Cloudflare API: {type(e).__name__}: {e}"}
+        payload["tool"] = name
+        return CallToolResult(content=[TextContent(type="text", text=_dump(payload))], is_error=True)
+
+    async def _on_list_tools(
+        self, _: ServerRequestContext, __: PaginatedRequestParams | None
+    ) -> ListToolsResult:
+        return ListToolsResult(tools=self.list_tools())
+
+    async def _on_call_tool(self, _: ServerRequestContext, params: CallToolRequestParams) -> CallToolResult:
+        return await self.call_tool(params.name, params.arguments)
+
+    async def run(self) -> None:
+        """Serve over stdio until the client disconnects."""
+        from mcp.server.stdio import stdio_server
+
+        async with stdio_server() as (read_stream, write_stream):
+            await self.server.run(read_stream, write_stream, self.server.create_initialization_options())
+
+    async def cleanup(self) -> None:
+        await self.client.aclose()
