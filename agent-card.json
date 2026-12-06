@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
-  "description": "An MCP server for the Cloudflare API: zones, DNS, cache, Workers KV and traffic analytics, with read-only and destructive-action switches.",
-  "version": "1.1.0",
+  "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
+  "version": "1.2.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
@@ -10,7 +10,7 @@
     "async": true,
     "batch_operations": false
   },
-  "tool_count": 14,
+  "tool_count": 19,
   "skills": [
     {
       "name": "token",
@@ -23,6 +23,224 @@
           "destructive": false,
           "needs_allow_destructive": false,
           "parameters": {}
+        }
+      ]
+    },
+    {
+      "name": "universal_api",
+      "description": "Search, describe and call any of the Cloudflare API's operations, and query GraphQL Analytics",
+      "operations": [
+        {
+          "name": "cf_api_search",
+          "description": "Find Cloudflare API endpoints for any product (all 3,976 operations): Workers, Pages, R2, D1, KV, Queues, Vectorize, Workers AI, AI Gateway, DNS, SSL/TLS, rulesets/WAF, cache, Zero Trust (Access, Tunnel, Gateway), email, load balancing, logs, Radar, accounts, tokens and more. Returns method, path, summary, the token permissions it needs and plan limits.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "query": {
+              "type": "string",
+              "required": true,
+              "description": "What you want to do, e.g. 'list worker routes' or 'r2 bucket cors'"
+            },
+            "method": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            "product": {
+              "type": "string",
+              "required": false,
+              "description": "Path product segment, e.g. workers, r2, d1, access, dns_records"
+            },
+            "scope": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "account",
+                "zone",
+                "user",
+                "radar",
+                "account_or_zone"
+              ]
+            },
+            "include_deprecated": {
+              "type": "boolean",
+              "required": false,
+              "description": "Include deprecated operations"
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Results (default 10)"
+            }
+          }
+        },
+        {
+          "name": "cf_api_describe",
+          "description": "Everything needed to call one Cloudflare API endpoint: parameters, the request body schema, what the result looks like, the token permissions that can call it, plan availability and a ready cf_api_request call. Give method + path (a template or a real path) or operation_id.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "method": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "required": false,
+              "description": "e.g. /accounts/{account_id}/workers/scripts"
+            },
+            "operation_id": {
+              "type": "string",
+              "required": false,
+              "description": "operation_id from cf_api_search"
+            },
+            "max_schema_chars": {
+              "type": "integer",
+              "required": false,
+              "description": "Schema size budget (default 12000)"
+            }
+          }
+        },
+        {
+          "name": "cf_api_request",
+          "description": "Call any Cloudflare API endpoint directly. {account_id} and {zone_id} in the path are filled from account_id / zone_id (a zone may be a domain name) or the defaults; put other IDs in the path yourself. The path must be in the API spec (find it with cf_api_search). GETs always run; other methods are blocked in read-only mode; DELETE and purge_everything need CLOUDFLARE_ALLOW_DESTRUCTIVE. dry_run: true shows the exact request without sending it. Confirm with the user before any write.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "method": {
+              "type": "string",
+              "required": true,
+              "enum": [
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            },
+            "path": {
+              "type": "string",
+              "required": true,
+              "description": "API path, e.g. /accounts/{account_id}/d1/database"
+            },
+            "query": {
+              "type": "object",
+              "required": false,
+              "description": "Query string parameters"
+            },
+            "body": {
+              "type": "string",
+              "required": false,
+              "description": "Request body: JSON (object or array), or a string with body_type text"
+            },
+            "body_type": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "json",
+                "text",
+                "form"
+              ],
+              "description": "How to send body (default json); form = multipart fields"
+            },
+            "content_type": {
+              "type": "string",
+              "required": false,
+              "description": "Content-Type for body_type text (default text/plain)"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "zone_id": {
+              "type": "string",
+              "required": false,
+              "description": "Fills {zone_id}: a zone ID or domain name"
+            },
+            "all_pages": {
+              "type": "boolean",
+              "required": false,
+              "description": "GET lists: read every page (up to CLOUDFLARE_MAX_ITEMS)"
+            },
+            "dry_run": {
+              "type": "boolean",
+              "required": false,
+              "description": "Show the request without sending it"
+            },
+            "allow_unlisted": {
+              "type": "boolean",
+              "required": false,
+              "description": "Allow a path that isn't in the bundled spec"
+            }
+          }
+        },
+        {
+          "name": "cf_graphql",
+          "description": "Run a query against Cloudflare's GraphQL Analytics API: HTTP traffic, firewall events, Workers invocations and CPU time, R2/D1/KV/Queues/Vectorize usage, AI Gateway, DNS, load balancing and more. Use cf_graphql_schema to find datasets and fields. Read-only.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "query": {
+              "type": "string",
+              "required": true,
+              "description": "A GraphQL query"
+            },
+            "variables": {
+              "type": "object",
+              "required": false,
+              "description": "Query variables"
+            }
+          }
+        },
+        {
+          "name": "cf_graphql_schema",
+          "description": "Explore the GraphQL Analytics schema. With no arguments: every zone and account dataset with a description (filter with search or scope). With dataset: its arguments, filter fields, orderBy values and the fields you can select. With type: any schema type.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "dataset": {
+              "type": "string",
+              "required": false,
+              "description": "Dataset name, e.g. httpRequestsAdaptiveGroups"
+            },
+            "type": {
+              "type": "string",
+              "required": false,
+              "description": "Any GraphQL type name"
+            },
+            "search": {
+              "type": "string",
+              "required": false,
+              "description": "Only datasets whose name or description contains this"
+            },
+            "scope": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "zone",
+                "account"
+              ]
+            }
+          }
         }
       ]
     },
@@ -426,7 +644,7 @@
         },
         {
           "name": "read_kv_value",
-          "description": "Read one value from a KV namespace. Values over 100,000 characters are cut. include_metadata also returns the key's metadata.",
+          "description": "Read one value from a KV namespace. Values over 50,000 characters are cut. include_metadata also returns the key's metadata.",
           "read_only": true,
           "destructive": false,
           "needs_allow_destructive": false,

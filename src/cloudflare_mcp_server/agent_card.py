@@ -16,6 +16,10 @@ from .tools import ALL_SPECS
 
 SKILLS = {
     "core": ("token", "Check the API token, its expiry and the accounts it reaches"),
+    "api": (
+        "universal_api",
+        "Search, describe and call any of the Cloudflare API's operations, and query GraphQL Analytics",
+    ),
     "zones": ("zone_management", "List zones (domains) and read a zone's details"),
     "dns": ("dns_management", "List, create, update and delete DNS records"),
     "cache": ("cache_management", "Purge cached content by URL, tag, host, prefix or everything"),
@@ -66,8 +70,9 @@ def build_card() -> dict[str, Any]:
     return {
         "name": "Cloudflare MCP Agent",
         "description": (
-            "An MCP server for the Cloudflare API: zones, DNS, cache, Workers KV and traffic "
-            "analytics, with read-only and destructive-action switches."
+            "An MCP server for the whole Cloudflare API: search, describe and call any of its "
+            "operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and "
+            "traffic, with read-only and destructive-action switches."
         ),
         "version": VERSION,
         "protocol": "A2A",

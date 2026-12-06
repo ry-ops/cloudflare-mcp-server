@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- **The whole Cloudflare API** (roadmap Phase 1). The Cloudflare OpenAPI spec (3,976 operations, from `cloudflare/api-schemas`) ships with the server, and five tools use it:
+  - `cf_api_search`: ranked search over the spec, filterable by method, product and scope. Results include the token permissions and plan limits.
+  - `cf_api_describe`: an operation's parameters, request body schema (refs resolved, within a size budget), result shape, permissions, plans and a ready-to-run call.
+  - `cf_api_request`: calls any endpoint. Fills `{account_id}`/`{zone_id}` (zone names work), checks the path against the spec, and sends JSON, text or multipart bodies. Supports `dry_run` and `all_pages`. Explains a 403 with the permissions the token needs, and warns on deprecated or plan-limited endpoints.
+  - `cf_graphql`: runs GraphQL Analytics queries (read-only).
+  - `cf_graphql_schema`: lists datasets and shows each one's filters, sort orders and fields, read by introspection and cached per session.
+- `CLOUDFLARE_MAX_OUTPUT_CHARS` (default 80,000) caps every tool result. `CLOUDFLARE_SPEC_PATH` uses another copy of the spec.
+- `scripts/build_spec.py` refreshes the bundled spec and summarizes what changed. A weekly workflow opens an issue when Cloudflare's spec changes.
+- A test checks that every dedicated tool maps to a real, non-deprecated operation in the spec.
+
+### Changed
+- `read_kv_value` cuts values at 50,000 characters (was 100,000), so the value fits under the output cap.
+
 ## [1.1.0] - 2026-12-06
 
 ### Fixed

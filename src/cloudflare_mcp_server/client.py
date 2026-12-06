@@ -35,6 +35,8 @@ class CloudflareAPIError(Exception):
         self.method = method
         self.path = path
         self.body = body
+        # Set by callers that know the operation: the token permission groups that can call it.
+        self.needed_permissions: list[str] = []
         super().__init__(self._summary())
 
     @property
@@ -60,6 +62,8 @@ class CloudflareAPIError(Exception):
             out["errors"] = self.errors
         if self.method:
             out["request"] = f"{self.method} {self.path}"
+        if self.needed_permissions:
+            out["token_needs_one_of"] = self.needed_permissions
         return out
 
 

@@ -13,7 +13,7 @@ NAMESPACE = {"type": "string", "description": "KV namespace ID (from list_kv_nam
 KEY = {"type": "string", "description": "Key name (any characters; it is URL-encoded for you)"}
 
 # Values longer than this are cut, so one large value can't flood the conversation.
-MAX_VALUE_CHARS = 100_000
+MAX_VALUE_CHARS = 50_000
 
 
 def _key_path(account_id: str, namespace_id: str, kind: str, key: str) -> str:

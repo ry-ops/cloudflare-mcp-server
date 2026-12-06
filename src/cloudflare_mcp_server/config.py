@@ -14,6 +14,7 @@ OFF = frozenset({"", "0", "false", "no", "off"})
 ON = frozenset({"1", "true", "yes", "on"})
 
 DEFAULT_MAX_ITEMS = 1000
+DEFAULT_MAX_OUTPUT_CHARS = 80_000
 
 
 def read_only_from(value: str | None) -> bool:
@@ -47,6 +48,7 @@ class Config:
     read_only: bool = False
     allow_destructive: bool = False
     max_items: int = DEFAULT_MAX_ITEMS
+    max_output_chars: int = DEFAULT_MAX_OUTPUT_CHARS
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -63,4 +65,9 @@ class Config:
             read_only=read_only_from(env.get("CLOUDFLARE_READ_ONLY")),
             allow_destructive=enabled_from(env.get("CLOUDFLARE_ALLOW_DESTRUCTIVE")),
             max_items=_int_from("CLOUDFLARE_MAX_ITEMS", env.get("CLOUDFLARE_MAX_ITEMS"), DEFAULT_MAX_ITEMS),
+            max_output_chars=_int_from(
+                "CLOUDFLARE_MAX_OUTPUT_CHARS",
+                env.get("CLOUDFLARE_MAX_OUTPUT_CHARS"),
+                DEFAULT_MAX_OUTPUT_CHARS,
+            ),
         )

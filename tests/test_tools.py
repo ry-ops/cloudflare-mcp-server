@@ -174,9 +174,9 @@ async def test_kv_keys_are_url_encoded(make_server, api):
 
 
 async def test_kv_read_truncates(make_server, api):
-    api.get(url__regex=r".*/values/big$").mock(return_value=httpx.Response(200, content=b"x" * 100_050))
+    api.get(url__regex=r".*/values/big$").mock(return_value=httpx.Response(200, content=b"x" * 50_050))
     _, body = await call(make_server(), "read_kv_value", {"namespace_id": "ns1", "key": "big"})
-    assert len(body["value"]) == 100_000 and "truncated" in body
+    assert len(body["value"]) == 50_000 and "truncated" in body
 
 
 async def test_kv_write_plain(make_server, api):

@@ -26,6 +26,9 @@ class ToolSpec:
     destructive: bool = False
     # gated: the whole tool is hidden unless CLOUDFLARE_ALLOW_DESTRUCTIVE is on.
     gated: bool = False
+    # available_read_only: a write-capable tool that stays listed in read-only mode because its
+    # reads still work (cf_api_request); the handler refuses the writes.
+    available_read_only: bool = False
     idempotent: bool = False
     title: str | None = None
     group: str = "core"
