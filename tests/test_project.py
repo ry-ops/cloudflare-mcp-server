@@ -218,7 +218,8 @@ async def test_prompts(make_server):
         names = {p.name for p in listed.prompts}
         assert {"audit_account", "harden_zone", "investigate_5xx", "ship_worker", "clean_up"} <= names
         got = await client.get_prompt("harden_zone", {"zone": "example.com"})
-        assert "example.com" in got.messages[0].content.text and "review_zone" in got.messages[0].content.text
+        text = got.messages[0].content.text
+        assert text.startswith("Harden the zone example.com.") and "review_zone" in text
     only_dns = make_server(toolsets=frozenset({"dns"}))
     assert not {p.name for p in only_dns.list_prompts()} & {"audit_account", "harden_zone"}
 
