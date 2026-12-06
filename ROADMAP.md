@@ -102,7 +102,7 @@ Spec handling:
 
 The server's `instructions` tell the model the order: docs for *how*, `cf_api_search` for *which endpoint*, the account for *what is actually there*.
 
-## Phase 3: curated tools by product
+## Phase 3: curated tools by product ✅ done in v1.4.0
 
 Curated tools exist for jobs where a single raw call isn't enough: they join several calls, page through results, or hide awkward request shapes. Everything else goes through `cf_api_request`. Tools are grouped into **toolsets** that `CLOUDFLARE_TOOLSETS` turns on, to keep context small. The default is `core,dns,workers,review`.
 
@@ -196,3 +196,4 @@ Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, 
 - **v1.1.0** (2026-12-06): every **Do first** item. Fixed B1 to B11. Added `verify_token`, the safety switches (`CLOUDFLARE_READ_ONLY` fails closed, `CLOUDFLARE_ALLOW_DESTRUCTIVE` off by default), pagination, and GraphQL analytics (checked live on a Free-plan zone). Tests went from 2 import checks to 82, and CI now runs Ruff, the tests on Python 3.10 and 3.13, a build and a stdio startup check. `agent-card.json` is now generated from the registry. Two Phase 3/6 items came early: zone names resolve to IDs, and account tools default to the token's only account.
 - **v1.2.0** (2026-12-06): Phase 1. The spec is bundled (gzip, 1.4 MB, loads in about 0.6 s on first use). Added `cf_api_search` (BM25 with path-phrase and generality nudges), `cf_api_describe`, `cf_api_request` (fill, spec check, read-only/destructive guards, dry run, all_pages, 403 → permissions), `cf_graphql` and `cf_graphql_schema` (introspection format checked live), the output cap, `scripts/build_spec.py` and the weekly spec-check issue workflow (now `spec-update.yml`, which opens a PR). The plan said "compact index + full schemas on demand"; shipping the minified spec and indexing at load turned out simpler and faithful to the source. 116 tests.
 - **v1.3.0** (2026-12-06): Phase 2. `cf_docs_search` indexes every product's `llms.txt` (112 products, about 6,500 pages; 0.8 s cold, about 80 ms warm), `cf_docs_read` reads a page or one section, `cf_limits` reads the live limits page (no hand-written numbers, unlike the curated table the plan described), and `cf_changelog` reads the RSS feeds. Docs requests use a separate client that never carries the token. ToolSpec `endpoints` and a spec test cover every dedicated tool.
+- **v1.4.0** (2026-12-06): - **v1.4.0**: Phase 3. 40 curated tools in 16 toolsets (dns, security, workers, pages, storage, ai, zerotrust, email, network, logs, account, radar, ...), loaded with `CLOUDFLARE_TOOLSETS` (default all). Not yet: Spectrum, Waiting Rooms, Logpush, Page Shield, API Shield, Workers for Platforms; use `cf_api_request` for those.

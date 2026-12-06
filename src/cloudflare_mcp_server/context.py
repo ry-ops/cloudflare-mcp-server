@@ -68,6 +68,20 @@ class Context:
             self.cache["docs"] = Docs(self.web)
         return self.cache["docs"]
 
+    async def all_items(self, path: str, params: dict[str, Any] | None = None) -> list[Any]:
+        """Every item of a page-numbered list, up to CLOUDFLARE_MAX_ITEMS."""
+        listed = await self.client.list_pages(path, params, all_pages=True, max_items=self.config.max_items)
+        return listed["items"]
+
+    async def all_zones(self) -> list[dict[str, Any]]:
+        if "zones" not in self.cache:
+            self.cache["zones"] = await self.all_items("/zones", {"per_page": 50})
+        return self.cache["zones"]
+
+    def require_writes(self, what: str) -> None:
+        if self.config.read_only:
+            raise PermissionError(f"{what} is blocked: the server is read-only (CLOUDFLARE_READ_ONLY)")
+
     def require_destructive(self, what: str) -> None:
         if not self.config.allow_destructive:
             raise PermissionError(

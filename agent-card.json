@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
   "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
@@ -10,7 +10,7 @@
     "async": true,
     "batch_operations": false
   },
-  "tool_count": 23,
+  "tool_count": 63,
   "skills": [
     {
       "name": "token",
@@ -619,6 +619,121 @@
               "description": "DNS record ID (from list_dns_records)"
             }
           }
+        },
+        {
+          "name": "batch_dns_records",
+          "description": "Apply many DNS changes in one atomic call: posts (create), patches (change fields; need id), puts (replace; need id) and deletes ([{id}], needs CLOUDFLARE_ALLOW_DESTRUCTIVE). Order: deletes, patches, puts, posts.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "posts": {
+              "type": "array",
+              "required": false,
+              "description": "New records, as for create_dns_record"
+            },
+            "patches": {
+              "type": "array",
+              "required": false,
+              "description": "[{id, ...fields to change}]"
+            },
+            "puts": {
+              "type": "array",
+              "required": false,
+              "description": "[{id, ...full record}]"
+            },
+            "deletes": {
+              "type": "array",
+              "required": false,
+              "description": "[{id}]"
+            }
+          }
+        },
+        {
+          "name": "export_dns_records",
+          "description": "A zone's DNS records as a BIND zone file, e.g. for a backup or a diff.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            }
+          }
+        },
+        {
+          "name": "import_dns_records",
+          "description": "Add records from a BIND zone file. Existing records stay; duplicates are skipped by Cloudflare.",
+          "read_only": false,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "zone_file": {
+              "type": "string",
+              "required": true,
+              "description": "BIND zone file text"
+            },
+            "proxied": {
+              "type": "boolean",
+              "required": false,
+              "description": "Proxy the proxiable records (default false)"
+            }
+          }
+        },
+        {
+          "name": "find_dns_records",
+          "description": "Search DNS records across all zones, e.g. everything pointing at an IP (content) or every name containing 'staging'.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "content": {
+              "type": "string",
+              "required": false,
+              "description": "Exact content, e.g. 203.0.113.10"
+            },
+            "content_contains": {
+              "type": "string",
+              "required": false,
+              "description": "Part of the content, e.g. herokuapp.com"
+            },
+            "name_contains": {
+              "type": "string",
+              "required": false,
+              "description": "Part of the record name"
+            },
+            "type": {
+              "type": "string",
+              "required": false,
+              "description": "Record type: A, AAAA, CNAME, MX, TXT, NS, SRV, CAA, HTTPS, SVCB, PTR, DS, ..."
+            }
+          }
+        },
+        {
+          "name": "get_dnssec",
+          "description": "A zone's DNSSEC status and, when active, the DS record to give the registrar.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            }
+          }
         }
       ]
     },
@@ -863,6 +978,807 @@
               "type": "string",
               "required": false,
               "description": "End (default today): same formats as since"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "security",
+      "description": "Zone settings, SSL/TLS certificates, rules and Turnstile",
+      "operations": [
+        {
+          "name": "get_zone_settings",
+          "description": "A zone's settings as {id: value}: the security and performance basics, or the ones you name. Common: ssl (off/flexible/full/strict), min_tls_version (1.0-1.3), tls_1_3, always_use_https, automatic_https_rewrites, security_header (HSTS), security_level, browser_check, http3, 0rtt, early_hints, brotli, opportunistic_encryption, development_mode, ipv6, websockets.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "settings": {
+              "type": "array",
+              "required": false,
+              "description": "Only these setting IDs"
+            }
+          }
+        },
+        {
+          "name": "update_zone_setting",
+          "description": "Change one zone setting, e.g. min_tls_version to 1.2 or ssl to strict. Common: ssl (off/flexible/full/strict), min_tls_version (1.0-1.3), tls_1_3, always_use_https, automatic_https_rewrites, security_header (HSTS), security_level, browser_check, http3, 0rtt, early_hints, brotli, opportunistic_encryption, development_mode, ipv6, websockets.",
+          "read_only": false,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "setting": {
+              "type": "string",
+              "required": true,
+              "description": "Setting ID, e.g. min_tls_version"
+            },
+            "value": {
+              "type": "string",
+              "required": true,
+              "description": "New value: usually a string like 'on' or '1.2'; some settings take an object"
+            }
+          }
+        },
+        {
+          "name": "list_certificate_packs",
+          "description": "A zone's edge certificate packs: type, status, hosts, issuer and the earliest expiry.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            }
+          }
+        },
+        {
+          "name": "explain_rules",
+          "description": "Every rule a zone runs, grouped by phase (redirects, URL rewrites, header transforms, WAF custom rules, rate limiting, cache rules, origin rules, config rules, ...): description, action, expression and whether it's on.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            }
+          }
+        },
+        {
+          "name": "list_turnstile_widgets",
+          "description": "The account's Turnstile widgets: sitekey, name, mode and domains.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "workers",
+      "description": "Workers: scripts, bindings, routes, deployments and logs",
+      "operations": [
+        {
+          "name": "list_workers",
+          "description": "Every Worker in the account: last change, compatibility date, handlers, assets, observability.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "get_worker",
+          "description": "One Worker in full: bindings (KV, D1, R2, queues, services, ...; plain-text values only with include_values), secret names, compatibility settings, observability, workers.dev, custom domains, recent deployments, and with include_routes its routes in every zone.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "script_name": {
+              "type": "string",
+              "required": true,
+              "description": "Worker (script) name"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "include_routes": {
+              "type": "boolean",
+              "required": false,
+              "description": "Also list routes (reads every zone)"
+            },
+            "include_values": {
+              "type": "boolean",
+              "required": false,
+              "description": "Show plain-text variable values"
+            }
+          }
+        },
+        {
+          "name": "list_worker_routes",
+          "description": "Worker routes for one zone, or across every zone (optionally only one Worker's).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": false,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "script_name": {
+              "type": "string",
+              "required": false,
+              "description": "Worker (script) name"
+            }
+          }
+        },
+        {
+          "name": "query_worker_logs",
+          "description": "Workers Logs (observability) for the last N hours: recent events for a Worker, only errors, or matching text; or counts grouped by a field such as $workers.scriptName or $workers.outcome. Needs observability on for the Worker.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "script_name": {
+              "type": "string",
+              "required": false,
+              "description": "Worker (script) name"
+            },
+            "hours": {
+              "type": "number",
+              "required": false,
+              "description": "Look back this far (default 1)"
+            },
+            "errors_only": {
+              "type": "boolean",
+              "required": false
+            },
+            "search": {
+              "type": "string",
+              "required": false,
+              "description": "Only events whose message contains this"
+            },
+            "group_by": {
+              "type": "string",
+              "required": false,
+              "description": "Count events by this field instead of listing them"
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Events (default 20)"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pages",
+      "description": "Pages projects and deployments",
+      "operations": [
+        {
+          "name": "list_pages_projects",
+          "description": "Pages projects with domains, production branch and the latest deployment's status.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_pages_deployments",
+          "description": "Recent deployments of a Pages project: status, stage, branch and commit message.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "project_name": {
+              "type": "string",
+              "required": true
+            },
+            "env": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "production",
+                "preview"
+              ]
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Default 10"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "storage",
+      "description": "R2, D1, Queues, Vectorize and Hyperdrive",
+      "operations": [
+        {
+          "name": "list_r2_buckets",
+          "description": "The account's R2 buckets (name, creation date, location, storage class).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "get_r2_bucket",
+          "description": "One R2 bucket: settings, public r2.dev access, custom domains, CORS and lifecycle rules.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "bucket_name": {
+              "type": "string",
+              "required": true
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_d1_databases",
+          "description": "The account's D1 databases: ID, name, tables, size and creation date.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "d1_query",
+          "description": "Run read-only SQL against a D1 database (SELECT, WITH, EXPLAIN, VALUES, reporting PRAGMAs; anything else is refused). Up to 500 rows per statement. List tables with SELECT name FROM sqlite_master WHERE type='table'.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "database_id": {
+              "type": "string",
+              "required": true,
+              "description": "D1 database ID (uuid, from list_d1_databases)"
+            },
+            "sql": {
+              "type": "string",
+              "required": true,
+              "description": "SQL; several statements may be joined with ;"
+            },
+            "params": {
+              "type": "array",
+              "required": false,
+              "description": "Values for ? placeholders"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "d1_execute",
+          "description": "Run SQL that changes a D1 database (INSERT, UPDATE, CREATE, ALTER, ...). DELETE and DROP need CLOUDFLARE_ALLOW_DESTRUCTIVE. Confirm with the user first.",
+          "read_only": false,
+          "destructive": true,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "database_id": {
+              "type": "string",
+              "required": true,
+              "description": "D1 database ID (uuid, from list_d1_databases)"
+            },
+            "sql": {
+              "type": "string",
+              "required": true,
+              "description": "SQL; several statements may be joined with ;"
+            },
+            "params": {
+              "type": "array",
+              "required": false,
+              "description": "Values for ? placeholders"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_queues",
+          "description": "The account's Queues with their producers, consumers and dead-letter queues.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_vectorize_indexes",
+          "description": "The account's Vectorize indexes with dimensions and distance metric.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "vectorize_query",
+          "description": "Nearest neighbours in a Vectorize index, by vector or by text. Text is embedded with a Workers AI BGE model that matches the index's dimensions (or the model you name). Returns IDs, scores and metadata.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "index_name": {
+              "type": "string",
+              "required": true
+            },
+            "text": {
+              "type": "string",
+              "required": false,
+              "description": "Text to embed and search for"
+            },
+            "vector": {
+              "type": "array",
+              "required": false,
+              "description": "A query vector instead of text"
+            },
+            "model": {
+              "type": "string",
+              "required": false,
+              "description": "Embedding model, e.g. @cf/baai/bge-base-en-v1.5"
+            },
+            "top_k": {
+              "type": "integer",
+              "required": false,
+              "description": "Default 5"
+            },
+            "filter": {
+              "type": "object",
+              "required": false,
+              "description": "Metadata filter, e.g. {\"lang\": \"en\"}"
+            },
+            "return_metadata": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "none",
+                "indexed",
+                "all"
+              ]
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_hyperdrive_configs",
+          "description": "Hyperdrive configurations (database host, port, caching), without passwords.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "ai",
+      "description": "Workers AI models and AI Gateway",
+      "operations": [
+        {
+          "name": "search_ai_models",
+          "description": "Find Workers AI models by words, task (e.g. Text Generation, Text Embeddings) or author.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "search": {
+              "type": "string",
+              "required": false
+            },
+            "task": {
+              "type": "string",
+              "required": false,
+              "description": "e.g. Text Generation, Text Embeddings, Text-to-Image"
+            },
+            "author": {
+              "type": "string",
+              "required": false
+            },
+            "limit": {
+              "type": "integer",
+              "required": false
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "run_ai_model",
+          "description": "Run a Workers AI model with its input, e.g. {\"prompt\": \"...\"} or {\"messages\": [...]} for text generation, {\"text\": [\"...\"]} for embeddings. Use cf_api_describe on POST /accounts/{account_id}/ai/run/{model_name} for input shapes. Uses Workers AI usage.",
+          "read_only": false,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "model": {
+              "type": "string",
+              "required": true,
+              "description": "e.g. @cf/meta/llama-3.1-8b-instruct"
+            },
+            "input": {
+              "type": "object",
+              "required": true,
+              "description": "The model's input object"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_ai_gateways",
+          "description": "AI Gateways with logging, caching, rate limiting and authentication settings.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_ai_gateway_logs",
+          "description": "Recent requests through an AI Gateway: model, provider, tokens, duration, cache and success.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "gateway_id": {
+              "type": "string",
+              "required": true
+            },
+            "model": {
+              "type": "string",
+              "required": false
+            },
+            "provider": {
+              "type": "string",
+              "required": false
+            },
+            "success": {
+              "type": "boolean",
+              "required": false
+            },
+            "cached": {
+              "type": "boolean",
+              "required": false
+            },
+            "search": {
+              "type": "string",
+              "required": false
+            },
+            "limit": {
+              "type": "integer",
+              "required": false
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "zero_trust",
+      "description": "Access applications, service tokens, Tunnels and Gateway rules",
+      "operations": [
+        {
+          "name": "list_access_apps",
+          "description": "Zero Trust Access applications with their domains and policies (decision and rule kinds).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_access_service_tokens",
+          "description": "Access service tokens with expiry and last use (no secrets).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_tunnels",
+          "description": "Cloudflare Tunnels with status (healthy, degraded, down, inactive) and connection counts.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_gateway_rules",
+          "description": "Zero Trust Gateway (DNS, HTTP, network) policies with action, filters and precedence.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "email",
+      "description": "Email Routing",
+      "operations": [
+        {
+          "name": "get_email_routing",
+          "description": "A zone's Email Routing: on or off, routing rules, and the DNS records it needs.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "network",
+      "description": "Load balancing and Registrar",
+      "operations": [
+        {
+          "name": "list_load_balancers",
+          "description": "Load balancing pools with origin health, and a zone's load balancers when zone_id is given.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": false,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_registrar_domains",
+          "description": "Domains registered with Cloudflare Registrar: status, expiry, auto-renew, lock and privacy.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "logs",
+      "description": "Account audit logs",
+      "operations": [
+        {
+          "name": "get_audit_logs",
+          "description": "Who changed what in the account over the last N hours (views are left out unless include_views). Filter by actor email, action type, product or zone.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "hours": {
+              "type": "number",
+              "required": false,
+              "description": "Default 24"
+            },
+            "actor_email": {
+              "type": "string",
+              "required": false
+            },
+            "action_type": {
+              "type": "string",
+              "required": false,
+              "description": "e.g. create, update, delete, login, view"
+            },
+            "resource_product": {
+              "type": "string",
+              "required": false,
+              "description": "e.g. dns_records, workers, access"
+            },
+            "zone_name": {
+              "type": "string",
+              "required": false
+            },
+            "include_views": {
+              "type": "boolean",
+              "required": false
+            },
+            "limit": {
+              "type": "integer",
+              "required": false,
+              "description": "Default 50"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "account",
+      "description": "Account members and API tokens",
+      "operations": [
+        {
+          "name": "list_account_members",
+          "description": "Account members with status, two-factor authentication and roles.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "list_api_tokens",
+          "description": "User and account API tokens: status, expiry, last use, IP restriction and permission groups (never the token values). Needs API Tokens Read / Account API Tokens Read.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "radar",
+      "description": "Cloudflare Radar",
+      "operations": [
+        {
+          "name": "radar_domain",
+          "description": "Cloudflare Radar's popularity rank for a domain, with top locations.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "domain": {
+              "type": "string",
+              "required": true,
+              "description": "e.g. example.com"
             }
           }
         }

@@ -3,7 +3,21 @@
 from __future__ import annotations
 
 from ..registry import ToolSpec
-from . import account, analytics, api, cache, dns, docs, graphql, kv, zones
+from . import (
+    account,
+    analytics,
+    api,
+    cache,
+    dns,
+    docs,
+    graphql,
+    kv,
+    platform,
+    security,
+    storage,
+    workers,
+    zones,
+)
 
 ALL_SPECS: list[ToolSpec] = [
     *account.SPECS,
@@ -12,7 +26,13 @@ ALL_SPECS: list[ToolSpec] = [
     *docs.SPECS,
     *zones.SPECS,
     *dns.SPECS,
+    *security.SPECS,
     *cache.SPECS,
-    *kv.SPECS,
     *analytics.SPECS,
+    *workers.SPECS,
+    *kv.SPECS,
+    *storage.SPECS,
+    *platform.SPECS,
 ]
+
+TOOLSETS = frozenset(s.group for s in ALL_SPECS)
