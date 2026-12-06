@@ -7,6 +7,7 @@ value that is clearly "on" allows destructive calls. A typo can't turn on writes
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -53,6 +54,8 @@ class Config:
     toolsets: frozenset[str] | None = None
     # Review checks to silence: ids, prefixes (dns.*) or id@resource-part.
     review_ignore: frozenset[str] = frozenset()
+    # Folders project_inspect may read; empty means the home folder.
+    project_roots: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -72,7 +75,10 @@ class Config:
         review_ignore = frozenset(
             s.strip() for s in (env.get("CLOUDFLARE_REVIEW_IGNORE") or "").split(",") if s.strip()
         )
+        roots_raw = env.get("CLOUDFLARE_PROJECT_ROOTS") or ""
+        project_roots = tuple(r.strip() for r in re.split(r"[,:]", roots_raw) if r.strip())
         return cls(
+            project_roots=project_roots,
             review_ignore=review_ignore,
             toolsets=toolsets,
             api_token=token,

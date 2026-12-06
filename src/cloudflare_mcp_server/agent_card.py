@@ -41,6 +41,10 @@ SKILLS = {
         "review",
         "Account, zone, Workers, storage, Zero Trust and traffic reviews with findings and fixes",
     ),
+    "project": (
+        "project",
+        "Compare a local Wrangler project with production, and plan DNS and resource changes",
+    ),
 }
 
 PERMISSIONS = {

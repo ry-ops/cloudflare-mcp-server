@@ -149,7 +149,7 @@ Each finding has a severity (critical/high/medium/low/info), the evidence, why i
 | `review_traffic` | 5xx spikes, top error paths, cache hit ratio, threat trends and top blocked rules over a time window (GraphQL) |
 | `review_all` | Runs everything with a concurrency limit and a token budget, and returns a scorecard plus the top 10 findings |
 
-## Phase 5: project help
+## Phase 5: project help ✅ done in v1.6.0
 
 | Tool | What it does |
 |---|---|
@@ -198,3 +198,4 @@ Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, 
 - **v1.3.0** (2026-12-06): Phase 2. `cf_docs_search` indexes every product's `llms.txt` (112 products, about 6,500 pages; 0.8 s cold, about 80 ms warm), `cf_docs_read` reads a page or one section, `cf_limits` reads the live limits page (no hand-written numbers, unlike the curated table the plan described), and `cf_changelog` reads the RSS feeds. Docs requests use a separate client that never carries the token. ToolSpec `endpoints` and a spec test cover every dedicated tool.
 - **v1.4.0** (2026-12-06): - **v1.4.0**: Phase 3. 40 curated tools in 16 toolsets (dns, security, workers, pages, storage, ai, zerotrust, email, network, logs, account, radar, ...), loaded with `CLOUDFLARE_TOOLSETS` (default all). Not yet: Spectrum, Waiting Rooms, Logpush, Page Shield, API Shield, Workers for Platforms; use `cf_api_request` for those.
 - **v1.5.0** (2026-12-06): - **v1.5.0**: Phase 4. Seven review tools with about 50 checks, findings with evidence/why/fix/docs, scores, skipped checks with the permission needed, and `CLOUDFLARE_REVIEW_IGNORE`. Not yet: WAF managed rules and rate-limit coverage, Bot Fight Mode, R2 lifecycle, queue backlogs, tunnel hostnames without Access, token permissions vs. use.
+- **v1.6.0** (2026-12-06): - **v1.6.0**: Phase 5. `project_inspect`, `dns_plan` (JSON records; BIND input goes through `import_dns_records`), `project_plan` (structured resource list rather than free text), 8 MCP prompts and 4 resources. `cloudflare://api/{operationId}` left out: `cf_api_describe` covers it.

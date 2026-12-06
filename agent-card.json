@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
   "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
@@ -10,7 +10,7 @@
     "async": true,
     "batch_operations": false
   },
-  "tool_count": 70,
+  "tool_count": 73,
   "skills": [
     {
       "name": "token",
@@ -1992,6 +1992,89 @@
                 "info"
               ],
               "description": "Leave out findings below this (default info)"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "project",
+      "description": "Compare a local Wrangler project with production, and plan DNS and resource changes",
+      "operations": [
+        {
+          "name": "project_inspect",
+          "description": "Read a local Wrangler project (wrangler.jsonc/json/toml; optional env) and compare it with the deployed Worker: bindings pointing at KV/D1/R2/Queues/Vectorize/Hyperdrive/services that don't exist, bindings and routes in only one place, secrets in .dev.vars (names only) that aren't set in production, compatibility date and observability drift, custom domains. Paths must be inside CLOUDFLARE_PROJECT_ROOTS (default: your home folder).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "path": {
+              "type": "string",
+              "required": true,
+              "description": "Project folder or its Wrangler config file"
+            },
+            "env": {
+              "type": "string",
+              "required": false,
+              "description": "Wrangler environment, e.g. staging"
+            },
+            "include_routes": {
+              "type": "boolean",
+              "required": false,
+              "description": "Compare routes (reads every zone; default true)"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            }
+          }
+        },
+        {
+          "name": "dns_plan",
+          "description": "Diff the records you want against a zone and return a plan: what would be created, changed and (with prune) deleted, plus the batch_dns_records arguments that apply it in one atomic call. Names may be relative (@, www). Nothing is changed.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "records": {
+              "type": "array",
+              "required": true,
+              "description": "Desired records: [{type, name, content, ttl?, proxied?, priority?, comment?}]"
+            },
+            "types": {
+              "type": "array",
+              "required": false,
+              "description": "Only manage these types, e.g. [\"MX\", \"TXT\"]"
+            },
+            "prune": {
+              "type": "boolean",
+              "required": false,
+              "description": "Delete records not in the plan (default false)"
+            }
+          }
+        },
+        {
+          "name": "project_plan",
+          "description": "Plan the resources a project needs (kv, d1, r2, queue, vectorize, custom_domain, dns_record, zone): which already exist, the create calls for the rest, the token permissions they need, and the Wrangler config bindings to add. A dry run; nothing is created.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "resources": {
+              "type": "array",
+              "required": true,
+              "description": "[{type, name, binding?}], plus: vectorize {dimensions, metric?}; custom_domain {hostname, worker}; dns_record {zone, type, name, content, proxied?}; d1/r2 {location?}"
+            },
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
