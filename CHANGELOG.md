@@ -5,7 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.3.0] - 2026-12-06
+
+### Added
+- **Docs knowledge** (roadmap Phase 2):
+  - `cf_docs_search`: searches all of developers.cloudflare.com (about 6,500 pages across 112 products) through the docs' own `llms.txt` indexes, fetched in parallel and cached for a day.
+  - `cf_docs_read`: reads a page as Markdown, whole or one section by heading. Only developers.cloudflare.com URLs are allowed.
+  - `cf_limits`: a product's current limits, read live from its docs limits page.
+  - `cf_changelog`: recent changelog entries, for all products or one, with optional word filtering.
+- `CLOUDFLARE_CACHE_DIR` sets where docs are cached.
+- Each dedicated tool declares the REST endpoints it calls, and a test checks they all exist in the spec and aren't deprecated.
 
 ### Changed
 - The weekly spec check opens a pull request (signed commit, branch `automation/cloudflare-spec`) instead of an issue. The PR body says what was added, removed or deprecated, and whether the tests pass against the new spec.

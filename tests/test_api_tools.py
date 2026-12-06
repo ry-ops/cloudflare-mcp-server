@@ -75,38 +75,19 @@ def test_describe_stays_within_budget(spec):
     assert len(json.dumps(spec.describe(op, budget=4000))) < 20000
 
 
-def test_every_curated_tool_maps_to_a_live_operation(spec):
-    # Each curated tool's endpoint must exist in the spec and not be deprecated.
-    endpoints = {
-        "list_zones": ("GET", "/zones"),
-        "get_zone": ("GET", "/zones/{zone_id}"),
-        "list_dns_records": ("GET", "/zones/{zone_id}/dns_records"),
-        "create_dns_record": ("POST", "/zones/{zone_id}/dns_records"),
-        "update_dns_record": ("PATCH", "/zones/{zone_id}/dns_records/{dns_record_id}"),
-        "delete_dns_record": ("DELETE", "/zones/{zone_id}/dns_records/{dns_record_id}"),
-        "purge_cache": ("POST", "/zones/{zone_id}/purge_cache"),
-        "list_kv_namespaces": ("GET", "/accounts/{account_id}/storage/kv/namespaces"),
-        "list_kv_keys": ("GET", "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/keys"),
-        "read_kv_value": (
-            "GET",
-            "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
-        ),
-        "write_kv_value": (
-            "PUT",
-            "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
-        ),
-        "delete_kv_value": (
-            "DELETE",
-            "/accounts/{account_id}/storage/kv/namespaces/{namespace_id}/values/{key_name}",
-        ),
-        "verify_token": ("GET", "/user/tokens/verify"),
-    }
-    for name, (method, path) in endpoints.items():
-        op = spec.find(method, path)
-        assert op is not None, name
-        assert not op.deprecated, name
-    curated = {s.name for s in ALL_SPECS if s.group not in ("api", "analytics")}
-    assert curated <= set(endpoints), curated - set(endpoints)
+# Groups whose tools don't call fixed REST endpoints.
+NO_ENDPOINTS = {"api", "docs", "analytics", "review", "project"}
+
+
+def test_every_dedicated_tool_maps_to_live_operations(spec):
+    for tool in ALL_SPECS:
+        if tool.group in NO_ENDPOINTS:
+            continue
+        assert tool.endpoints, f"{tool.name} declares no endpoints"
+        for method, path in tool.endpoints:
+            op = spec.by_key.get(f"{method} {path}")
+            assert op is not None, f"{tool.name}: {method} {path} isn't in the spec"
+            assert not op.deprecated, f"{tool.name}: {method} {path} is deprecated"
 
 
 async def test_search_tool(make_server):

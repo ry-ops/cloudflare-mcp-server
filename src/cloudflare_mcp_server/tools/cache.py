@@ -32,6 +32,7 @@ async def purge_cache(ctx: Context, args: dict[str, Any]) -> Any:
 SPECS = [
     ToolSpec(
         name="purge_cache",
+        endpoints=(("POST", "/zones/{zone_id}/purge_cache"),),
         title="Purge cache",
         group="cache",
         description=(
