@@ -37,6 +37,9 @@ def instructions(config: Config, hidden: list[str]) -> str:
         "Cloudflare API tools. Pass zone_id as a zone ID or a domain name; account-scoped tools "
         "default to the configured account, or the token's only account.",
         "List tools return {count, items, more_available}; pass all_pages: true to read every page.",
+        "For anything without a dedicated tool, use the whole API: cf_api_search to find the endpoint, "
+        "cf_api_describe for its parameters and body, cf_api_request to call it (confirm writes with the "
+        "user first; dry_run shows the request). For analytics, cf_graphql_schema then cf_graphql.",
         "On a 401/403 or authentication error, call verify_token and tell the user which permission "
         "the token needs.",
     ]
@@ -104,7 +107,7 @@ class CloudflareMCPServer:
         )
 
     def _off_reason(self, spec: ToolSpec) -> str | None:
-        if self.config.read_only and not spec.read_only:
+        if self.config.read_only and not spec.read_only and not spec.available_read_only:
             return "the server is read-only (CLOUDFLARE_READ_ONLY)"
         if spec.gated and not self.config.allow_destructive:
             return "destructive tools are off (set CLOUDFLARE_ALLOW_DESTRUCTIVE=true)"
@@ -123,7 +126,20 @@ class CloudflareMCPServer:
                 raise ValueError(f"Unknown tool: {name}")
             check_args(spec, args)
             result = await spec.handler(self.context, args)
-            return CallToolResult(content=[TextContent(type="text", text=_dump(result))], is_error=False)
+            text = _dump(result)
+            limit = self.config.max_output_chars
+            if len(text) > limit:
+                text = _dump(
+                    {
+                        "truncated": True,
+                        "note": (
+                            f"The result was {len(text):,} characters; showing the first {limit:,} "
+                            "(CLOUDFLARE_MAX_OUTPUT_CHARS). Narrow the request: filters, per_page, or fewer fields."
+                        ),
+                        "partial_json": text[:limit],
+                    }
+                )
+            return CallToolResult(content=[TextContent(type="text", text=text)], is_error=False)
         except CloudflareAPIError as e:
             payload = e.to_dict()
             hint = _hint(e)

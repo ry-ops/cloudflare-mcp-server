@@ -72,7 +72,7 @@ Writing 3,976 tools by hand is not realistic, and loading them all would fill an
 7. **Safety switches,** fail closed: `CLOUDFLARE_READ_ONLY` (default `false` for compatibility; any value other than `false`/`0`/`no` means read-only, so a typo can't enable writes), and `CLOUDFLARE_ALLOW_DESTRUCTIVE` (default `false`: deletes and purge-everything refuse unless it is set).
 8. **CI:** run Ruff, pytest with `respx` HTTP mocks, and a startup test on Python 3.10 and 3.13.
 
-## Phase 1: universal API layer (v2.0.0)
+## Phase 1: universal API layer ✅ done in v1.2.0
 
 This layer gives full coverage on day one. It adds five tools:
 
@@ -87,7 +87,7 @@ This layer gives full coverage on day one. It adds five tools:
 Spec handling:
 
 - Ship a **compact index** built from openapi.json in the package (operation metadata + trimmed schemas, gzip), so search works offline and starts fast. A separate `cf_api_describe` loads full schemas on demand.
-- A **scheduled GitHub Action** (weekly) rebuilds the index from `cloudflare/api-schemas` and opens a PR when it changes, with a diff summary (new, removed and newly deprecated operations) in the body.
+- A **scheduled GitHub Action** (weekly) rebuilds the index from `cloudflare/api-schemas` and, when it changed, opens an issue with a diff summary (new, removed and newly deprecated operations). It opens an issue rather than a PR because the repo doesn't allow Actions to create PRs. Turning on that setting would let it open the PR itself.
 - `CLOUDFLARE_SPEC_PATH` overrides the bundled spec.
 - A test checks that every curated tool maps to a real, non-deprecated operation in the index.
 
@@ -194,3 +194,4 @@ Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, 
 ## Done
 
 - **v1.1.0** (2026-12-06): every **Do first** item. Fixed B1 to B11. Added `verify_token`, the safety switches (`CLOUDFLARE_READ_ONLY` fails closed, `CLOUDFLARE_ALLOW_DESTRUCTIVE` off by default), pagination, and GraphQL analytics (checked live on a Free-plan zone). Tests went from 2 import checks to 82, and CI now runs Ruff, the tests on Python 3.10 and 3.13, a build and a stdio startup check. `agent-card.json` is now generated from the registry. Two Phase 3/6 items came early: zone names resolve to IDs, and account tools default to the token's only account.
+- **v1.2.0** (2026-12-06): Phase 1. The spec is bundled (gzip, 1.4 MB, loads in about 0.6 s on first use). Added `cf_api_search` (BM25 with path-phrase and generality nudges), `cf_api_describe`, `cf_api_request` (fill, spec check, read-only/destructive guards, dry run, all_pages, 403 → permissions), `cf_graphql` and `cf_graphql_schema` (introspection format checked live), the output cap, `scripts/build_spec.py` and the weekly spec-check issue workflow. The plan said "compact index + full schemas on demand"; shipping the minified spec and indexing at load turned out simpler and faithful to the source. 116 tests.

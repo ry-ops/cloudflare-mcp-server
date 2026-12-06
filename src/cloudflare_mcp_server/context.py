@@ -16,6 +16,8 @@ class Context:
     config: Config
     _zones: dict[str, str] = field(default_factory=dict)
     _account: str | None = None
+    # Per-session caches (GraphQL schema types, ...).
+    cache: dict[str, Any] = field(default_factory=dict)
 
     async def zone_id(self, value: str) -> str:
         """A zone ID, or a zone name looked up to its ID (cached)."""

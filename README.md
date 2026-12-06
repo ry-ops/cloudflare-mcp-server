@@ -3,14 +3,14 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-14-f6821f" alt="14 tools">
+  <img src="https://img.shields.io/badge/tools-19-f6821f" alt="19 tools">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-3ec7ff" alt="Python 3.10+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-stdio-b58cff" alt="MCP"></a>
   <img src="https://img.shields.io/badge/A2A-agent%20card-ffb02e" alt="A2A agent card">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b96ad" alt="MIT"></a>
 </p>
 
-<p align="center"><b>Run Cloudflare from a conversation.</b> An MCP server that lets Claude, or any MCP client, manage your zones, DNS records, cache, Workers KV and traffic analytics through the Cloudflare API, in plain English. See the <a href="ROADMAP.md">roadmap</a> for where it is going: the whole API, the docs, and reviews of your account.</p>
+<p align="center"><b>Run Cloudflare from a conversation.</b> An MCP server that lets Claude, or any MCP client, work with **the whole Cloudflare API** in plain English: all 3,976 operations, from DNS and Workers to R2, D1, Vectorize, Zero Trust and Radar, plus GraphQL Analytics. See the <a href="ROADMAP.md">roadmap</a> for where it is going: the whole API, the docs, and reviews of your account.</p>
 
 ---
 
@@ -22,8 +22,28 @@
 > *"Purge just /assets/app.css."*
 > *"How much traffic and how many threats did example.com see this week?"*
 > *"Store `maintenance=true` in the `flags` KV namespace."*
+> *"Which of my Workers had the most errors yesterday?"*
+> *"List my D1 databases and R2 buckets."*
+> *"Is min TLS 1.2 set on every zone?"*
+> *"What token permission do I need to manage Access applications?"*
 
-## 🧰 14 tools, and the permissions they need
+## 🌐 The whole API, in five tools
+
+Writing a tool for each of the API's 3,976 operations would fill any client's context. Five tools reach all of them instead:
+
+| Tool | What it does |
+|---|---|
+| `cf_api_search` | Finds endpoints for any product from the Cloudflare OpenAPI spec bundled with the server. Each result has the method, path, summary, the token permissions that can call it, and any plan limits. |
+| `cf_api_describe` | Shows one endpoint in full: its parameters, request body schema, result shape and permissions, plus a ready-to-run call. |
+| `cf_api_request` | **Calls any endpoint directly.** `{account_id}` and `{zone_id}` fill in for you (a zone can be a domain name). Paths are checked against the spec. `dry_run` shows the request without sending it, and `all_pages` reads every page. A 403 lists the permissions the token needs. |
+| `cf_graphql` | Queries GraphQL Analytics: HTTP traffic, firewall events, Workers invocations and CPU time, R2/D1/KV/Queues usage, and more. |
+| `cf_graphql_schema` | Lists the GraphQL datasets, with each one's filters, sort orders and fields. |
+
+The same safety switches apply. In read-only mode `cf_api_request` runs only GETs, and DELETE or `purge_everything` needs `CLOUDFLARE_ALLOW_DESTRUCTIVE`. A [weekly check](.github/workflows/spec-check.yml) opens an issue when Cloudflare's spec changes.
+
+## 🧰 Dedicated tools, and the permissions they need
+
+These cover everyday jobs with friendlier inputs and outputs.
 
 | Group | Tools | Token permission |
 |---|---|---|
@@ -36,7 +56,7 @@
 
 \* **Off until you turn them on.** Deletes and purge-everything can't be undone, so they need `CLOUDFLARE_ALLOW_DESTRUCTIVE=true`. Until then, the delete tools aren't offered to the model at all.
 
-Nine tools only read. Five change things: creating and updating DNS records, writing KV values, and purging the cache, plus the two deletes when you allow them. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
+Of the 19 tools, 13 only read. `cf_api_request` can write, the four dedicated write tools create and update DNS records, write KV values and purge the cache, and the two deletes appear when you allow them. The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
 
 **Good to know**
 
@@ -97,7 +117,9 @@ The server reads only environment variables.
 | `CLOUDFLARE_ACCOUNT_ID` | the token's only account | Account for the KV tools |
 | `CLOUDFLARE_READ_ONLY` | `false` | Offer only tools that read. Any value other than `false`, `0`, `no` or `off` turns it on, so a typo can't turn writes on. |
 | `CLOUDFLARE_ALLOW_DESTRUCTIVE` | `false` | Allow deletes and purge-everything. Only `true`, `1`, `yes` or `on` turns it on. |
-| `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
+| `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` |
+| `CLOUDFLARE_MAX_OUTPUT_CHARS` | `80000` | Longest tool result. Longer results are cut, with a note. |
+| `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
 
 ## 🔒 Security
 
@@ -152,7 +174,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run cloudflare-mcp-server   # stdio server
 ```
 
-The code is in [`src/cloudflare_mcp_server/`](src/cloudflare_mcp_server/): `client.py` (HTTP, errors, paging), `config.py` (settings), `server.py` (MCP handlers) and one module per group in `tools/`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+The code is in [`src/cloudflare_mcp_server/`](src/cloudflare_mcp_server/): `client.py` (HTTP, errors, paging), `config.py` (settings), `spec.py` (spec search and schemas), `server.py` (MCP handlers) and one module per group in `tools/`. Refresh the bundled spec with `uv run python scripts/build_spec.py`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
