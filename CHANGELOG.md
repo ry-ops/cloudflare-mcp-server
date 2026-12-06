@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-06
+
+### Added
+- **Project help** (`project` toolset): `project_inspect` compares a local Wrangler project (jsonc/json/toml, environments) with the deployed Worker: missing binding targets, bindings/routes/custom domains in only one place, `.dev.vars` names not set as secrets, compatibility date and observability drift. Reads only inside `CLOUDFLARE_PROJECT_ROOTS` (default: home folder) and never returns secret or var values.
+- `dns_plan`: diff desired records against a zone into create/change/delete, with the `batch_dns_records` arguments to apply it. The apex NS records are never pruned.
+- `project_plan`: which resources exist, the create calls for the rest, the permissions they need (from the spec), and the Wrangler bindings to add.
+- **MCP prompts**: audit_account, harden_zone, investigate_5xx, setup_domain, move_dns, ship_worker, clean_up, explain_rules. Each appears only when its tools are loaded.
+- **MCP resources**: `cloudflare://accounts`, `cloudflare://zones`, `cloudflare://inventory`, and the template `cloudflare://zone/{name}/summary`.
+- `tomli` on Python 3.10 for reading `wrangler.toml`.
+
 ## [1.5.0] - 2026-12-06
 
 ### Added

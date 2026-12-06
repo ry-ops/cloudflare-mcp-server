@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-70-f6821f" alt="70 tools">
+  <img src="https://img.shields.io/badge/tools-73-f6821f" alt="73 tools">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-3ec7ff" alt="Python 3.10+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-stdio-b58cff" alt="MCP"></a>
   <img src="https://img.shields.io/badge/A2A-agent%20card-ffb02e" alt="A2A agent card">
@@ -76,12 +76,13 @@ These cover everyday jobs with friendlier inputs and outputs: they join several 
 | `account` | `list_account_members` (2FA, roles), `list_api_tokens` (expiry, last use, IP limits; never values) | Account Settings · Read, API Tokens · Read |
 | `radar` | `radar_domain` (popularity rank) | Account · Radar · Read |
 | `review` | `review_zone`, `review_account`, `review_workers`, `review_storage`, `review_zero_trust`, `review_traffic`, `review_all` (see [Reviews](#-reviews)) | Read permissions for whatever they check; missing ones are reported as skipped |
+| `project` | `project_inspect`, `dns_plan`, `project_plan` (see [Project help](#-project-help)) | Read permissions for what they compare |
 
 The universal tools (`api`: `cf_api_search`, `cf_api_describe`, `cf_api_request`, `cf_graphql`, `cf_graphql_schema`) and the docs tools (`docs`) are listed above.
 
 \* **Off until you turn them on.** Deletes and purge-everything can't be undone, so they need `CLOUDFLARE_ALLOW_DESTRUCTIVE=true`. Until then, the delete tools aren't offered to the model at all.
 
-Of the 70 tools, 58 only read. Twelve can write: `cf_api_request`, the DNS create/update/batch/import tools, `update_zone_setting`, `purge_cache`, `write_kv_value`, `d1_execute`, `run_ai_model` and the two gated deletes. In read-only mode none of them are offered (`cf_api_request` stays, limited to GET). The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
+Of the 73 tools, 61 only read. Twelve can write: `cf_api_request`, the DNS create/update/batch/import tools, `update_zone_setting`, `purge_cache`, `write_kv_value`, `d1_execute`, `run_ai_model` and the two gated deletes. In read-only mode none of them are offered (`cf_api_request` stays, limited to GET). The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
 
 **Good to know**
 
@@ -119,6 +120,20 @@ Seven review tools read the account and return **findings**, sorted by severity,
 - A check the token can't run is listed under `skipped` with the permission it needs, instead of failing the review.
 - Silence findings with `CLOUDFLARE_REVIEW_IGNORE`: check IDs (`dns.caa_missing`), prefixes (`perf.*`), or an ID for one resource (`dns.dmarc_none@example.com`).
 - The dangling-CNAME check looks names up with this machine's DNS resolver; names inside your own zones aren't looked up.
+
+## 🧭 Project help
+
+| Tool | What it does |
+|---|---|
+| `project_inspect` | Reads a local Wrangler project (`wrangler.jsonc`, `.json` or `.toml`, optionally one `env`) and compares it with the deployed Worker: bindings pointing at KV, D1, R2, Queues, Vectorize, Hyperdrive or services that don't exist; bindings, routes and custom domains in only one place; `.dev.vars` names that aren't secrets in production; compatibility date and observability drift. |
+| `dns_plan` | Diffs the records you want (relative names like `@` and `www` work) against a zone: what would be created, changed, and with `prune` deleted. Returns the `batch_dns_records` arguments that apply it in one atomic call. |
+| `project_plan` | For a list of resources (KV, D1, R2, queue, Vectorize, custom domain, DNS record, zone): which already exist, the create calls for the rest, the token permissions they need, and the Wrangler config bindings to add. |
+
+All three only read. `project_inspect` reads files only inside `CLOUDFLARE_PROJECT_ROOTS` (default: your home folder), only the Wrangler config and `.dev.vars`, and from `.dev.vars` only the key names; values never leave your machine.
+
+**Prompts.** Clients that support MCP prompts get one-click workflows: *Audit my account*, *Harden this zone*, *Why is my site returning 5xx?*, *Set up a new domain*, *Move DNS to Cloudflare*, *Ship a Worker*, *Clean up unused resources* and *Explain my rules*. A prompt only appears when the tools it uses are loaded.
+
+**Resources.** `cloudflare://accounts`, `cloudflare://zones`, `cloudflare://inventory` (every Worker, Pages project, KV namespace, D1 database, R2 bucket, queue, index, gateway, Access app, tunnel and widget by name) and `cloudflare://zone/{name}/summary` can be attached as context.
 
 ## 🚀 Setup
 
@@ -174,6 +189,7 @@ The server reads only environment variables.
 | `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` |
 | `CLOUDFLARE_TOOLSETS` | `all` | Comma-separated toolsets to load, e.g. `dns,workers,storage`. Fewer tools means less context for the model. `core` and `api` are always on. |
 | `CLOUDFLARE_REVIEW_IGNORE` | (none) | Comma-separated review checks to silence: `dns.caa_missing`, `perf.*`, `dns.dmarc_none@example.com` |
+| `CLOUDFLARE_PROJECT_ROOTS` | your home folder | Folders `project_inspect` may read, separated by commas or colons |
 | `CLOUDFLARE_MAX_OUTPUT_CHARS` | `80000` | Longest tool result. Longer results are cut, with a note. |
 | `CLOUDFLARE_CACHE_DIR` | `~/.cache/cloudflare-mcp-server` | Where docs pages are cached (one day) |
 | `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).

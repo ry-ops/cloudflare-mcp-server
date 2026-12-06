@@ -11,15 +11,30 @@ from mcp.server import Server, ServerRequestContext
 from mcp.types import (
     CallToolRequestParams,
     CallToolResult,
+    GetPromptRequestParams,
+    GetPromptResult,
+    ListPromptsResult,
+    ListResourcesResult,
+    ListResourceTemplatesResult,
     ListToolsResult,
     PaginatedRequestParams,
+    Prompt,
+    PromptArgument,
+    PromptMessage,
+    ReadResourceRequestParams,
+    ReadResourceResult,
+    Resource,
+    ResourceTemplate,
     TextContent,
+    TextResourceContents,
     Tool,
 )
 
+from . import resources
 from .client import CloudflareAPIError, CloudflareClient
 from .config import Config
 from .context import Context
+from .prompts import PROMPTS, PromptSpec
 from .registry import ToolSpec, check_args
 from .tools import ALL_SPECS, TOOLSETS
 from .web import WebClient
@@ -120,6 +135,11 @@ class CloudflareMCPServer:
             instructions=instructions(config, gated),
             on_list_tools=self._on_list_tools,
             on_call_tool=self._on_call_tool,
+            on_list_prompts=self._on_list_prompts,
+            on_get_prompt=self._on_get_prompt,
+            on_list_resources=self._on_list_resources,
+            on_list_resource_templates=self._on_list_resource_templates,
+            on_read_resource=self._on_read_resource,
         )
 
     def _off_reason(self, spec: ToolSpec) -> str | None:
@@ -183,6 +203,65 @@ class CloudflareMCPServer:
 
     async def _on_call_tool(self, _: ServerRequestContext, params: CallToolRequestParams) -> CallToolResult:
         return await self.call_tool(params.name, params.arguments)
+
+    def list_prompts(self) -> list[PromptSpec]:
+        return [p for p in PROMPTS if all(t in self.specs for t in p.tools)]
+
+    async def _on_list_prompts(
+        self, _: ServerRequestContext, __: PaginatedRequestParams | None
+    ) -> ListPromptsResult:
+        return ListPromptsResult(
+            prompts=[
+                Prompt(
+                    name=p.name,
+                    title=p.title,
+                    description=p.description,
+                    arguments=[PromptArgument(name=n, description=d, required=r) for n, d, r in p.arguments],
+                )
+                for p in self.list_prompts()
+            ]
+        )
+
+    async def _on_get_prompt(
+        self, _: ServerRequestContext, params: GetPromptRequestParams
+    ) -> GetPromptResult:
+        prompt = next((p for p in self.list_prompts() if p.name == params.name), None)
+        if prompt is None:
+            raise ValueError(f"Unknown prompt: {params.name}")
+        text = prompt.render(dict(params.arguments or {}))
+        return GetPromptResult(
+            description=prompt.description,
+            messages=[PromptMessage(role="user", content=TextContent(type="text", text=text))],
+        )
+
+    async def _on_list_resources(
+        self, _: ServerRequestContext, __: PaginatedRequestParams | None
+    ) -> ListResourcesResult:
+        return ListResourcesResult(
+            resources=[
+                Resource(uri=uri, name=name, description=desc, mime_type="application/json")
+                for uri, name, desc in resources.STATIC
+            ]
+        )
+
+    async def _on_list_resource_templates(
+        self, _: ServerRequestContext, __: PaginatedRequestParams | None
+    ) -> ListResourceTemplatesResult:
+        return ListResourceTemplatesResult(
+            resource_templates=[
+                ResourceTemplate(uri_template=uri, name=name, description=desc, mime_type="application/json")
+                for uri, name, desc in resources.TEMPLATES
+            ]
+        )
+
+    async def _on_read_resource(
+        self, _: ServerRequestContext, params: ReadResourceRequestParams
+    ) -> ReadResourceResult:
+        uri = str(params.uri)
+        text = await resources.read(self.context, uri)
+        return ReadResourceResult(
+            contents=[TextResourceContents(uri=uri, mime_type="application/json", text=text)]
+        )
 
     async def run(self) -> None:
         """Serve over stdio until the client disconnects."""
