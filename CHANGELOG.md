@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-06
+
+### Added
+- **HTTP with roles**: `cloudflare-mcp-server-http` serves MCP over streamable HTTP at `/mcp`. `MCP_AUTH_TOKENS` maps bearer tokens (16+ characters, compared in constant time) to `read`, `operator` or `admin`; each role gets its own server, so a client only sees the tools its role allows. `/healthz` for probes; `MCP_HOST`/`MCP_PORT`.
+- **Protected names**: `CLOUDFLARE_PROTECTED` lists zones, record names (wildcards allowed), scripts, buckets and IDs that writes refuse to touch. Checked on every write request, including `cf_api_request` and DNS batches (record IDs are looked up to their names).
+- **Audit log**: `CLOUDFLARE_AUDIT_LOG` appends one JSON line per write request (time, tool, method, path, status, or refused), mode 600, never bodies or headers.
+- **Rate limiting**: requests are kept under 1,100 per 5 minutes (`CLOUDFLARE_RATE_LIMIT`; Cloudflare allows 1,200), on top of the existing Retry-After backoff.
+- **Account names**: `account_id` arguments also take an account name.
+- **Container image workflow** (`image.yml`): multi-arch build to ghcr.io with SBOM and provenance, run by hand for a release tag. CI now builds the image and checks the HTTP entry point.
+- A test keeps the README's tool list and counts in step with the registry.
+- `starlette` and `uvicorn` are now explicit dependencies (the MCP SDK already installed them).
+
 ## [1.6.0] - 2026-12-06
 
 ### Added

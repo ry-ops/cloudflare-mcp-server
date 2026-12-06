@@ -42,7 +42,10 @@ class Context:
     async def account_id(self, value: str | None = None) -> str:
         """The account to use: the argument, CLOUDFLARE_ACCOUNT_ID, or the token's only account."""
         if value:
-            return value.strip()
+            value = value.strip()
+            if HEX32.match(value):
+                return value
+            return await self._account_by_name(value)
         if self.config.account_id:
             return self.config.account_id
         if self._account:
@@ -61,6 +64,15 @@ class Context:
             f"This token reaches {len(accounts)} accounts; pass account_id or set "
             f"CLOUDFLARE_ACCOUNT_ID. Accounts: {names}"
         )
+
+    async def _account_by_name(self, name: str) -> str:
+        accounts = await self.all_items("/accounts", {"per_page": 50})
+        matches = [a for a in accounts if (a.get("name") or "").lower() == name.lower()]
+        if len(matches) == 1:
+            return matches[0]["id"]
+        names = ", ".join(f"{a.get('name')} ({a['id']})" for a in accounts[:10])
+        problem = "Several accounts are" if matches else "No account is"
+        raise ValueError(f"{problem} named {name!r}. Accounts: {names or 'none'}")
 
     @property
     def docs(self) -> Docs:

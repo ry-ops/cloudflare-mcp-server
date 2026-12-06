@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
   "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
@@ -167,7 +167,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "zone_id": {
               "type": "string",
@@ -796,7 +796,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "page": {
               "type": "integer",
@@ -825,7 +825,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "namespace_id": {
               "type": "string",
@@ -864,7 +864,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "namespace_id": {
               "type": "string",
@@ -893,7 +893,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "namespace_id": {
               "type": "string",
@@ -937,7 +937,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "namespace_id": {
               "type": "string",
@@ -1068,7 +1068,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1088,7 +1088,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1107,7 +1107,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "include_routes": {
               "type": "boolean",
@@ -1179,7 +1179,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1199,7 +1199,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1230,7 +1230,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1250,7 +1250,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1268,7 +1268,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1282,7 +1282,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1311,7 +1311,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1340,7 +1340,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1354,7 +1354,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1368,7 +1368,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1420,7 +1420,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1434,7 +1434,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1471,7 +1471,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1495,7 +1495,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1509,7 +1509,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1551,7 +1551,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1571,7 +1571,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1585,7 +1585,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1599,7 +1599,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1613,7 +1613,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1658,7 +1658,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1672,7 +1672,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1724,7 +1724,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1744,7 +1744,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -1758,7 +1758,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }
@@ -1829,7 +1829,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "min_severity": {
               "type": "string",
@@ -1855,7 +1855,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "min_severity": {
               "type": "string",
@@ -1881,7 +1881,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "min_severity": {
               "type": "string",
@@ -1907,7 +1907,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "min_severity": {
               "type": "string",
@@ -1964,7 +1964,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             },
             "max_zones": {
               "type": "integer",
@@ -2026,7 +2026,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         },
@@ -2074,7 +2074,7 @@
             "account_id": {
               "type": "string",
               "required": false,
-              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+              "description": "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
             }
           }
         }

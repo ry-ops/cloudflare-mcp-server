@@ -41,3 +41,19 @@ jobs:
             | timeout 20 uv run cloudflare-mcp-server > out.json || true
           cat out.json
           grep -q '"serverInfo"' out.json
+      - name: HTTP entry point serves health and tools/list
+        env:
+          CLOUDFLARE_API_TOKEN: dummy-token-for-startup-check
+          MCP_AUTH_TOKENS: ci-read-token-0123456789:read
+          MCP_PORT: "8765"
+        run: |
+          uv run cloudflare-mcp-server-http &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/healthz && break; sleep 0.5; done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8765/mcp/)" = 401
+          curl -sf -X POST http://127.0.0.1:8765/mcp/ \
+            -H 'Authorization: Bearer ci-read-token-0123456789' \
+            -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' | grep -q '"list_zones"'
+      - name: Container image builds
+        if: matrix.python-version == '3.13'
+        run: docker build -t cloudflare-mcp-server:ci .

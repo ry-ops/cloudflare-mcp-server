@@ -139,7 +139,7 @@ All three only read. `project_inspect` reads files only inside `CLOUDFLARE_PROJE
 
 **1. Create an API token.** In the Cloudflare dashboard, go to **My Profile → API Tokens → Create Token**. Start from the **Edit zone DNS** template, or build a custom token from the table above. Limit it to the zones you want the server to touch.
 
-**2. Find your Account ID** (Workers KV only). It's on any zone's **Overview** page, in the right-hand column.
+**2. Find your Account ID** (optional: account tools use the token's only account when there is one, and also accept an account name). It's on any zone's **Overview** page, in the right-hand column.
 
 **3. Install.** You need **Python 3.10+** and [`uv`](https://github.com/astral-sh/uv).
 
@@ -183,7 +183,7 @@ The server reads only environment variables.
 | Variable | Default | What it does |
 |---|---|---|
 | `CLOUDFLARE_API_TOKEN` | (required) | The API token |
-| `CLOUDFLARE_ACCOUNT_ID` | the token's only account | Account for the KV tools |
+| `CLOUDFLARE_ACCOUNT_ID` | the token's only account | Default account for account-scoped tools |
 | `CLOUDFLARE_READ_ONLY` | `false` | Offer only tools that read. Any value other than `false`, `0`, `no` or `off` turns it on, so a typo can't turn writes on. |
 | `CLOUDFLARE_ALLOW_DESTRUCTIVE` | `false` | Allow deletes and purge-everything. Only `true`, `1`, `yes` or `on` turns it on. |
 | `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` |
@@ -192,7 +192,30 @@ The server reads only environment variables.
 | `CLOUDFLARE_PROJECT_ROOTS` | your home folder | Folders `project_inspect` may read, separated by commas or colons |
 | `CLOUDFLARE_MAX_OUTPUT_CHARS` | `80000` | Longest tool result. Longer results are cut, with a note. |
 | `CLOUDFLARE_CACHE_DIR` | `~/.cache/cloudflare-mcp-server` | Where docs pages are cached (one day) |
-| `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
+| `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) |
+| `CLOUDFLARE_PROTECTED` | (none) | Comma-separated names and IDs that writes refuse to touch: zones (`example.com`), records (`api.example.com`), wildcards (`*.prod.example.com`), Worker scripts, buckets, namespace or database IDs |
+| `CLOUDFLARE_AUDIT_LOG` | (off) | File that gets one JSON line per write request: time, tool, method, path, status. Never bodies or headers. |
+| `CLOUDFLARE_RATE_LIMIT` | `1100` | Most API requests per 5 minutes, to stay under Cloudflare's 1,200. `0` turns the limiter off. |
+
+There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
+
+### Over HTTP, with roles
+
+`cloudflare-mcp-server-http` serves MCP over streamable HTTP at `/mcp`, for clients that can't start a local process or for a team sharing one server. Every request needs a bearer token from `MCP_AUTH_TOKENS`, and each token has a role:
+
+| Role | Gets |
+|---|---|
+| `read` | Only tools that read, as with `CLOUDFLARE_READ_ONLY` (`cf_api_request` limited to GET) |
+| `operator` | Reads and writes, never the destructive tools |
+| `admin` | Whatever the server's own settings allow |
+
+```bash
+CLOUDFLARE_API_TOKEN=... \
+  MCP_AUTH_TOKENS="$(openssl rand -hex 24):read,$(openssl rand -hex 24):operator" \
+  uv run cloudflare-mcp-server-http   # http://127.0.0.1:8000/mcp
+```
+
+Tokens must be at least 16 characters. `MCP_HOST` (default `127.0.0.1`) and `MCP_PORT` (default `8000`) set the address; `/healthz` answers without a token. Put it behind TLS (for example a Cloudflare Tunnel with Access in front) before exposing it beyond your machine. In Docker: `--entrypoint /app/.venv/bin/cloudflare-mcp-server-http -e MCP_HOST=0.0.0.0 -p 8000:8000`.
 
 ## 🔒 Security
 
@@ -200,6 +223,7 @@ The server reads only environment variables.
 - **Start read-only** (`CLOUDFLARE_READ_ONLY=true`) with a read-only token, and turn writes on when you need them.
 - **Leave deletes off** unless you need them. With `CLOUDFLARE_ALLOW_DESTRUCTIVE` unset, nothing can delete records or keys or empty the whole cache.
 - **Keep your MCP client's tool approval on.** DNS changes and purges take effect immediately.
+- **Protect what must not change** with `CLOUDFLARE_PROTECTED`, and keep a record of every write with `CLOUDFLARE_AUDIT_LOG`. Both apply to the dedicated tools and to `cf_api_request`.
 - **Keep the token out of git.** Put it in your client's `env` block, or in a secrets manager.
 
 ## 🤝 Agent-to-agent (A2A)

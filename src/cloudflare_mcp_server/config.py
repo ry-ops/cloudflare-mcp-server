@@ -11,11 +11,15 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from .guard import parse_protected
+
 OFF = frozenset({"", "0", "false", "no", "off"})
 ON = frozenset({"1", "true", "yes", "on"})
 
 DEFAULT_MAX_ITEMS = 1000
 DEFAULT_MAX_OUTPUT_CHARS = 80_000
+# Cloudflare allows 1,200 requests per 5 minutes per user; stay a little under it.
+DEFAULT_RATE_LIMIT = 1100
 
 
 def read_only_from(value: str | None) -> bool:
@@ -30,15 +34,15 @@ def enabled_from(value: str | None) -> bool:
     return value is not None and value.strip().lower() in ON
 
 
-def _int_from(name: str, value: str | None, default: int) -> int:
+def _int_from(name: str, value: str | None, default: int, minimum: int = 1) -> int:
     if value is None or not value.strip():
         return default
     try:
         number = int(value)
     except ValueError:
         raise ValueError(f"{name} must be a whole number, got {value!r}") from None
-    if number < 1:
-        raise ValueError(f"{name} must be at least 1, got {number}")
+    if number < minimum:
+        raise ValueError(f"{name} must be at least {minimum}, got {number}")
     return number
 
 
@@ -56,6 +60,12 @@ class Config:
     review_ignore: frozenset[str] = frozenset()
     # Folders project_inspect may read; empty means the home folder.
     project_roots: tuple[str, ...] = ()
+    # Names and IDs that writes must not touch (zones, records, scripts, buckets, ...).
+    protected: frozenset[str] = frozenset()
+    # JSON-lines file that gets one line per write; None turns it off.
+    audit_log: str | None = None
+    # Requests allowed per 5 minutes; 0 turns the limiter off.
+    rate_limit: int = DEFAULT_RATE_LIMIT
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -78,6 +88,11 @@ class Config:
         roots_raw = env.get("CLOUDFLARE_PROJECT_ROOTS") or ""
         project_roots = tuple(r.strip() for r in re.split(r"[,:]", roots_raw) if r.strip())
         return cls(
+            protected=parse_protected(env.get("CLOUDFLARE_PROTECTED")),
+            audit_log=(env.get("CLOUDFLARE_AUDIT_LOG") or "").strip() or None,
+            rate_limit=_int_from(
+                "CLOUDFLARE_RATE_LIMIT", env.get("CLOUDFLARE_RATE_LIMIT"), DEFAULT_RATE_LIMIT, minimum=0
+            ),
             project_roots=project_roots,
             review_ignore=review_ignore,
             toolsets=toolsets,

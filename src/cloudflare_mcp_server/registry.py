@@ -73,7 +73,8 @@ ZONE = {
 ACCOUNT = {
     "type": "string",
     "description": (
-        "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+        "Account ID or account name. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the "
+        "token can reach"
     ),
 }
 PAGE = {"type": "integer", "minimum": 1, "description": "Page number (default 1)"}
