@@ -451,3 +451,34 @@ async def test_early_hints_5xx_is_info(make_server, api, no_dns):
     assert ids(report) == {"traffic.5xx_early_hints"}
     finding = report["findings"][0]
     assert finding["severity"] == "info" and finding["fix"]["path"].endswith("/settings/early_hints")
+
+
+async def test_low_cache_on_pages_zone_is_info(make_server, api, no_dns):
+    groups = [
+        {
+            "dimensions": {"date": "2026-12-01"},
+            "sum": {"requests": 5000, "cachedRequests": 50, "responseStatusMap": []},
+        }
+    ]
+    records = [
+        {"id": "r1", "type": "CNAME", "name": "example.com", "content": "site.pages.dev", "proxied": True},
+        {"id": "r2", "type": "AAAA", "name": "api.example.com", "content": "100::", "proxied": True},
+        {"id": "r3", "type": "TXT", "name": "example.com", "content": "v=spf1 -all", "proxied": False},
+    ]
+    mock_zone(api, records, traffic=groups)
+    report = await call(make_server(), "review_traffic", {"zone_id": ZONE_ID})
+    assert ids(report) == {"traffic.low_cache_ratio_platform"}
+    assert report["findings"][0]["evidence"].endswith("served by Pages and Workers")
+
+
+def test_platform_needs_every_proxied_record():
+    from cloudflare_mcp_server.tools.review import _platform
+
+    pages = {"type": "CNAME", "content": "site.pages.dev", "proxied": True}
+    origin = {"type": "A", "content": "203.0.113.9", "proxied": True}
+    unproxied = {"type": "A", "content": "203.0.113.9", "proxied": False}
+    assert _platform([pages, unproxied]) == "Pages"
+    assert _platform([pages, origin]) == ""
+    assert _platform([]) == ""
+    wildcard = {"type": "CNAME", "content": "example.com", "proxied": True}
+    assert _platform([pages, wildcard], "example.com") == "Pages"

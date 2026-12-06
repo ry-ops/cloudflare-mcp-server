@@ -183,19 +183,23 @@ Run against a real account before each phase ships, with a read-only token first
 
 ## Live account follow-ups (2026-12-06)
 
-From the first live `review_all`. Fixed the same day: HTTPS, minimum TLS and SSL mode on selvage.supply and theduluthscene.org; the www.ry-ops.dev and `*.ryandahlberg.com` 522s (redirect rules); Early Hints off on ry-ops.dev and ryandahlberg.com.
+From the first live `review_all`. Done the same day:
+- HTTPS, minimum TLS 1.2, Full (strict) and HSTS on selvage.supply and theduluthscene.org.
+- The www.ry-ops.dev and `*.ryandahlberg.com` 522s (redirect rules); Early Hints off on ry-ops.dev and ryandahlberg.com.
+- DNSSEC on getoutwi.com, selvage.supply and theduluthscene.org (Cloudflare Registrar publishes the DS record).
+- theduluthscene.org: SPF `v=spf1 -all`, DMARC `p=reject`.
+- Workers Logs on fabric-social-api (fabric-forge/social#165) and prospect-slack-worker, whose compatibility date also moved to 2026-11-01 (fabric-forge/fabric-prospect#136).
+- Review: Early Hints 5xx (v1.7.3) and Pages/Workers cache ratios (v1.8.0) are info, not problems.
 
 **Not checked yet:**
-- **API tokens** (`review_account` token checks: expired, no expiry, unused, broad). Skipped because the read-only token came from the "Read all resources" template, which has no API Tokens Read. Rerun with a token that adds User → API Tokens: Read and Account → Account API Tokens: Read.
-- **Writes and guards** (Live testing steps 3 and 4) on a test zone: DNS create/patch/delete and batch, KV, purge by URL, read-only and destructive guards, protected names, dry run.
+- **API tokens** (`review_account` token checks: expired, no expiry, unused, broad). Neither the "Read all resources" token nor the Cloudflare connector session can read tokens. Needs a token with User → API Tokens: Read and Account → Account API Tokens: Read.
+- **Writes and guards** (Live testing steps 3 and 4): DNS create/patch/delete and batch, KV, purge by URL, read-only and destructive guards, protected names, dry run. Needs a scoped write token.
 
-**Open findings, for later:**
-- getoutwi.com stays on SSL Full: its GitHub Pages origin serves a `*.github.io` certificate, so Full (strict) would break it. Turn on "Enforce HTTPS" for the custom domain in the GitHub Pages settings (GitHub then issues a certificate for getoutwi.com), then switch to strict.
-- HSTS off on selvage.supply and theduluthscene.org.
-- DNSSEC off on getoutwi.com, selvage.supply and theduluthscene.org.
-- Workers Logs off on fabric-social-api, prospect-slack-worker and selvage-supply; prospect-slack-worker's compatibility date is 2024-06-01.
-- theduluthscene.org: DMARC p=none, and no "sends no mail" SPF record.
-- Cache hit ratio under 5% on every zone.
+**Open, needs a decision:**
+- **getoutwi.com SSL Full → strict:** its GitHub Pages origin serves a `*.github.io` certificate, and GitHub won't issue one for getoutwi.com while the records are proxied. Getting one means unproxying for a short window (during which the `/api/*` Worker routes don't run), or moving the site to Pages.
+- **selvage-supply Workers Logs:** left off on purpose. Invocation logs would keep request URLs, which include reader searches, and the privacy page says questions aren't stored.
+- **workers.dev on prospect-slack-worker and floral-glade-b3df:** turning it off breaks anything that calls those URLs (the Slack app's request URL, for one); check first.
+- **Old compatibility dates:** fabric-social-api (2025-06-01) and unifi-cloudflare-ddns.
 
 ## Differences from Cloudflare's own MCP servers
 

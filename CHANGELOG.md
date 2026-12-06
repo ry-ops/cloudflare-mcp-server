@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-06
+
+### Added
+- **Cache ratio on Pages and Workers zones is info, not a problem.** When every proxied web record points at Pages (`*.pages.dev`) or Workers (`*.workers.dev`, `100::`, `192.0.2.1`), `review_traffic` and `review_zone` report `traffic.low_cache_ratio_platform` (info): those platforms answer from their own storage, which zone analytics doesn't count as cache hits. CNAMEs to names inside the zone (a wildcard to the apex) don't count either way.
+
+### Docs
+- ROADMAP "Live account follow-ups": what was fixed on the live account, what still isn't checked (API tokens; write and guard tests) and what needs a decision.
+
 ## [1.7.3] - 2026-12-06
 
 ### Changed
