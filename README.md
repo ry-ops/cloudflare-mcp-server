@@ -39,7 +39,7 @@ Writing a tool for each of the API's 3,976 operations would fill any client's co
 | `cf_graphql` | Queries GraphQL Analytics: HTTP traffic, firewall events, Workers invocations and CPU time, R2/D1/KV/Queues usage, and more. |
 | `cf_graphql_schema` | Lists the GraphQL datasets, with each one's filters, sort orders and fields. |
 
-The same safety switches apply. In read-only mode `cf_api_request` runs only GETs, and DELETE or `purge_everything` needs `CLOUDFLARE_ALLOW_DESTRUCTIVE`. A [weekly check](.github/workflows/spec-check.yml) opens an issue when Cloudflare's spec changes.
+The same safety switches apply. In read-only mode `cf_api_request` runs only GETs, and DELETE or `purge_everything` needs `CLOUDFLARE_ALLOW_DESTRUCTIVE`. A [weekly workflow](.github/workflows/spec-update.yml) opens a pull request when Cloudflare's spec changes, after running the tests against it.
 
 ## 🧰 Dedicated tools, and the permissions they need
 
