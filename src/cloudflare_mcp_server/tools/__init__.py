@@ -13,6 +13,7 @@ from . import (
     graphql,
     kv,
     platform,
+    review,
     security,
     storage,
     workers,
@@ -33,6 +34,7 @@ ALL_SPECS: list[ToolSpec] = [
     *kv.SPECS,
     *storage.SPECS,
     *platform.SPECS,
+    *review.SPECS,
 ]
 
 TOOLSETS = frozenset(s.group for s in ALL_SPECS)

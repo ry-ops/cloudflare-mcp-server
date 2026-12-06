@@ -51,6 +51,8 @@ class Config:
     max_output_chars: int = DEFAULT_MAX_OUTPUT_CHARS
     # None means every toolset.
     toolsets: frozenset[str] | None = None
+    # Review checks to silence: ids, prefixes (dns.*) or id@resource-part.
+    review_ignore: frozenset[str] = frozenset()
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
@@ -67,7 +69,11 @@ class Config:
             if raw_sets in ("", "all")
             else frozenset(s.strip() for s in raw_sets.split(",") if s.strip())
         )
+        review_ignore = frozenset(
+            s.strip() for s in (env.get("CLOUDFLARE_REVIEW_IGNORE") or "").split(",") if s.strip()
+        )
         return cls(
+            review_ignore=review_ignore,
             toolsets=toolsets,
             api_token=token,
             account_id=(env.get("CLOUDFLARE_ACCOUNT_ID") or "").strip() or None,

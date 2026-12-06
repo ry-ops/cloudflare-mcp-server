@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/tools-63-f6821f" alt="63 tools">
+  <img src="https://img.shields.io/badge/tools-70-f6821f" alt="70 tools">
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-3ec7ff" alt="Python 3.10+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-stdio-b58cff" alt="MCP"></a>
   <img src="https://img.shields.io/badge/A2A-agent%20card-ffb02e" alt="A2A agent card">
@@ -75,12 +75,13 @@ These cover everyday jobs with friendlier inputs and outputs: they join several 
 | `logs` | `get_audit_logs` (who changed what; views hidden by default) | Account · Access: Audit Logs · Read |
 | `account` | `list_account_members` (2FA, roles), `list_api_tokens` (expiry, last use, IP limits; never values) | Account Settings · Read, API Tokens · Read |
 | `radar` | `radar_domain` (popularity rank) | Account · Radar · Read |
+| `review` | `review_zone`, `review_account`, `review_workers`, `review_storage`, `review_zero_trust`, `review_traffic`, `review_all` (see [Reviews](#-reviews)) | Read permissions for whatever they check; missing ones are reported as skipped |
 
 The universal tools (`api`: `cf_api_search`, `cf_api_describe`, `cf_api_request`, `cf_graphql`, `cf_graphql_schema`) and the docs tools (`docs`) are listed above.
 
 \* **Off until you turn them on.** Deletes and purge-everything can't be undone, so they need `CLOUDFLARE_ALLOW_DESTRUCTIVE=true`. Until then, the delete tools aren't offered to the model at all.
 
-Of the 63 tools, 51 only read. Twelve can write: `cf_api_request`, the DNS create/update/batch/import tools, `update_zone_setting`, `purge_cache`, `write_kv_value`, `d1_execute`, `run_ai_model` and the two gated deletes. In read-only mode none of them are offered (`cf_api_request` stays, limited to GET). The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
+Of the 70 tools, 58 only read. Twelve can write: `cf_api_request`, the DNS create/update/batch/import tools, `update_zone_setting`, `purge_cache`, `write_kv_value`, `d1_execute`, `run_ai_model` and the two gated deletes. In read-only mode none of them are offered (`cf_api_request` stays, limited to GET). The universal tools need whatever permission the endpoint you call needs; `cf_api_search` tells you which. Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`), so your client can auto-approve reads and ask before writes.
 
 **Good to know**
 
@@ -91,6 +92,33 @@ Of the 63 tools, 51 only read. Twelve can write: `cf_api_request`, the DNS creat
 - `get_worker` lists secret *names* and hides plain-text variable values unless you pass `include_values`. Hyperdrive passwords and token values are never returned.
 - A tool that reads several things reports a part it couldn't read (for example a missing permission) as an `error` field instead of failing as a whole.
 - Failed calls come back as MCP errors with Cloudflare's own error codes and a hint.
+
+## 🔎 Reviews
+
+Seven review tools read the account and return **findings**, sorted by severity, with a score out of 100. They only read, so they work with a read-only token.
+
+```json
+{ "id": "dns.dangling_cname", "severity": "high", "resource": "zone:example.com / CNAME old.example.com",
+  "evidence": "CNAME → myapp.herokudns.com, which doesn't resolve (NXDOMAIN)",
+  "why": "Subdomain takeover: whoever claims that name at the provider can serve content on your domain.",
+  "fix": { "tool": "cf_api_request", "method": "DELETE", "path": "/zones/…/dns_records/…" },
+  "docs": "https://developers.cloudflare.com/dns/manage-dns-records/" }
+```
+
+| Tool | Checks |
+|---|---|
+| `review_zone` | Dangling CNAMEs (subdomain takeover), origin IPs exposed by DNS-only records, SPF (missing, several, `+all`), DMARC (missing, `p=none`), CAA, DNS-only wildcards, DNSSEC off or pending, SSL mode Off/Flexible/Full, minimum TLS, Always Use HTTPS, HSTS, TLS 1.3, certificates failing or expiring, security level, Development Mode, Brotli/HTTP/3/Early Hints, paused zone, and 7 days of 5xx rate and cache ratio |
+| `review_account` | Members without 2FA, more than 3 Super Administrators, stale invitations, API tokens with no expiry, unused for 90 days or writing from any IP, Registrar domains expiring without auto-renew or without transfer lock |
+| `review_workers` | Old compatibility dates, observability off, routes pointing at deleted scripts, 7-day error rate and idle scripts (GraphQL), `workers.dev` left on for scripts that have a custom domain |
+| `review_storage` | Public `r2.dev` buckets, empty D1 databases and KV namespaces, Queues without a consumer |
+| `review_zero_trust` | Access apps with no policy or an Everyone allow/bypass, service tokens expired or expiring within 30 days, tunnels down, degraded or never connected |
+| `review_traffic` | 5xx rate and cache hit ratio over 1 to 30 days, with totals, status codes and top countries |
+| `review_all` | All of the above for the account and up to `max_zones` zones: a score per area and the top findings |
+
+- **Nothing is changed.** `fix` is the call that would fix it; the model should ask you before running it.
+- A check the token can't run is listed under `skipped` with the permission it needs, instead of failing the review.
+- Silence findings with `CLOUDFLARE_REVIEW_IGNORE`: check IDs (`dns.caa_missing`), prefixes (`perf.*`), or an ID for one resource (`dns.dmarc_none@example.com`).
+- The dangling-CNAME check looks names up with this machine's DNS resolver; names inside your own zones aren't looked up.
 
 ## 🚀 Setup
 
@@ -145,6 +173,7 @@ The server reads only environment variables.
 | `CLOUDFLARE_ALLOW_DESTRUCTIVE` | `false` | Allow deletes and purge-everything. Only `true`, `1`, `yes` or `on` turns it on. |
 | `CLOUDFLARE_MAX_ITEMS` | `1000` | Most items a list returns with `all_pages: true` |
 | `CLOUDFLARE_TOOLSETS` | `all` | Comma-separated toolsets to load, e.g. `dns,workers,storage`. Fewer tools means less context for the model. `core` and `api` are always on. |
+| `CLOUDFLARE_REVIEW_IGNORE` | (none) | Comma-separated review checks to silence: `dns.caa_missing`, `perf.*`, `dns.dmarc_none@example.com` |
 | `CLOUDFLARE_MAX_OUTPUT_CHARS` | `80000` | Longest tool result. Longer results are cut, with a note. |
 | `CLOUDFLARE_CACHE_DIR` | `~/.cache/cloudflare-mcp-server` | Where docs pages are cached (one day) |
 | `CLOUDFLARE_SPEC_PATH` | bundled spec | Use another copy of the Cloudflare OpenAPI spec (`.json` or `.json.gz`) | There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
