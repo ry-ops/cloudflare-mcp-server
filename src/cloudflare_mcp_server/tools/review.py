@@ -444,6 +444,32 @@ async def _early_hints_share(r: Review, zone_id: str) -> float | None:
     return hints / total if total else None
 
 
+# Proxied record targets that mean Cloudflare Pages or Workers serves the name.
+WORKER_PLACEHOLDERS = {"100::", "192.0.2.1", "192.0.2.0"}
+
+
+def _platform(records: list[dict[str, Any]], zone_name: str = "") -> str:
+    """'Pages', 'Workers' or 'Pages and Workers' when every proxied web record points at them, else ''.
+
+    CNAMEs to names inside the zone itself (a wildcard pointing at the apex, say) follow whatever
+    those names point at, so they don't count either way.
+    """
+    kinds = set()
+    zone = zone_name.lower()
+    web = [x for x in records if x.get("proxied") and x.get("type") in ("A", "AAAA", "CNAME")]
+    for rec in web:
+        target = (rec.get("content") or "").rstrip(".").lower()
+        if zone and rec.get("type") == "CNAME" and (target == zone or target.endswith("." + zone)):
+            continue
+        if target.endswith(".pages.dev"):
+            kinds.add("Pages")
+        elif target.endswith(".workers.dev") or target in WORKER_PLACEHOLDERS:
+            kinds.add("Workers")
+        else:
+            return ""
+    return " and ".join(sorted(kinds))
+
+
 def _traffic_findings(
     r: Review,
     zone_name: str,
@@ -451,6 +477,7 @@ def _traffic_findings(
     days: int,
     hints_share: float | None = None,
     zone_id: str = "",
+    platform: str = "",
 ) -> None:
     totals = summary.get("totals") or {}
     req = totals.get("requests") or 0
@@ -479,7 +506,18 @@ def _traffic_findings(
             "/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/",
         )
     ratio = totals.get("cache_hit_ratio")
-    if req >= 1000 and ratio is not None and ratio < 0.2:
+    if req >= 1000 and ratio is not None and ratio < 0.2 and platform:
+        r.add(
+            "traffic.low_cache_ratio_platform",
+            "info",
+            res,
+            f"Only {ratio:.0%} of {req:,} requests were served from cache, but the zone is served by {platform}",
+            "Pages and Workers answer from their own storage, which zone analytics doesn't count as a cache hit, "
+            "so a low ratio here is expected and costs no origin load.",
+            None,
+            "/pages/configuration/serving-pages/",
+        )
+    elif req >= 1000 and ratio is not None and ratio < 0.2:
         r.add(
             "traffic.low_cache_ratio",
             "low",
@@ -493,10 +531,17 @@ def _traffic_findings(
 
 async def _zone_traffic(r: Review, zone: dict[str, Any], days: int = 7) -> dict[str, Any]:
     summary = await analytics.get_zone_analytics(r.ctx, {"zone_id": zone["id"], "since": f"{days}d"})
+    totals = summary.get("totals") or {}
     share = None
-    if ((summary.get("totals") or {}).get("error_rate_5xx") or 0) >= 0.01:
+    if (totals.get("error_rate_5xx") or 0) >= 0.01:
         share = await _early_hints_share(r, zone["id"])
-    _traffic_findings(r, zone["name"], summary, days, share, zone["id"])
+    platform = ""
+    if (totals.get("cache_hit_ratio") or 0) < 0.2:
+        try:
+            platform = _platform(await r.ctx.all_items(f"/zones/{zone['id']}/dns_records"), zone["name"])
+        except Exception:  # noqa: BLE001 - optional detail; the cache finding stands without it
+            platform = ""
+    _traffic_findings(r, zone["name"], summary, days, share, zone["id"], platform)
     return summary
 
 
