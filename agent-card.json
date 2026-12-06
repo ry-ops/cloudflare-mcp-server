@@ -1,7 +1,7 @@
 {
   "name": "Cloudflare MCP Agent",
   "description": "An MCP server for the whole Cloudflare API: search, describe and call any of its operations, GraphQL Analytics, and dedicated tools for zones, DNS, cache, Workers KV and traffic, with read-only and destructive-action switches.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "protocol": "A2A",
   "url": "stdio://cloudflare-mcp-server",
   "capabilities": {
@@ -10,7 +10,7 @@
     "async": true,
     "batch_operations": false
   },
-  "tool_count": 63,
+  "tool_count": 70,
   "skills": [
     {
       "name": "token",
@@ -1779,6 +1779,219 @@
               "type": "string",
               "required": true,
               "description": "e.g. example.com"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "review",
+      "description": "Account, zone, Workers, storage, Zero Trust and traffic reviews with findings and fixes",
+      "operations": [
+        {
+          "name": "review_zone",
+          "description": "Review one zone and report findings: dangling CNAMEs (subdomain takeover), origin IPs exposed by DNS-only records, SPF/DMARC/CAA, DNSSEC, SSL mode, minimum TLS, Always Use HTTPS, HSTS, certificates, security level, performance settings, and 5xx rate and cache ratio over 7 days. Read-only; each finding has evidence, why it matters and a suggested fix.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "include_traffic": {
+              "type": "boolean",
+              "required": false,
+              "description": "Also check 7 days of traffic (default true)"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
+            }
+          }
+        },
+        {
+          "name": "review_account",
+          "description": "Review who and what can change the account: members without 2FA, Super Administrator count, pending invites, API tokens (no expiry, unused 90 days, unrestricted writers), and Registrar domains (expiry without auto-renew, transfer lock).",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
+            }
+          }
+        },
+        {
+          "name": "review_workers",
+          "description": "Review Workers: old compatibility dates, observability off, routes to deleted scripts, error rate and idle scripts over 7 days (GraphQL), and workers.dev left on for scripts on custom domains.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
+            }
+          }
+        },
+        {
+          "name": "review_storage",
+          "description": "Review R2, D1, Queues and KV: public r2.dev buckets, empty databases and namespaces, and queues without consumers.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
+            }
+          }
+        },
+        {
+          "name": "review_zero_trust",
+          "description": "Review Zero Trust: Access apps with no policy or an Everyone allow/bypass, service tokens expired or near expiry, and tunnels that are down, degraded or never connected.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
+            }
+          }
+        },
+        {
+          "name": "review_traffic",
+          "description": "Traffic health for a zone over N days: 5xx rate and cache hit ratio findings, with totals, status codes and top countries.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "zone_id": {
+              "type": "string",
+              "required": true,
+              "description": "Zone ID (32 hex characters) or the zone's domain name, e.g. example.com"
+            },
+            "days": {
+              "type": "integer",
+              "required": false,
+              "description": "Default 7"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
+            }
+          }
+        },
+        {
+          "name": "review_all",
+          "description": "Review the whole account: access, Workers, storage, Zero Trust and up to max_zones zones. Returns a score per area and the top findings (low and above by default). Can take a minute on large accounts.",
+          "read_only": true,
+          "destructive": false,
+          "needs_allow_destructive": false,
+          "parameters": {
+            "account_id": {
+              "type": "string",
+              "required": false,
+              "description": "Account ID. Defaults to CLOUDFLARE_ACCOUNT_ID, or to the only account the token can reach"
+            },
+            "max_zones": {
+              "type": "integer",
+              "required": false,
+              "description": "Default 10"
+            },
+            "top": {
+              "type": "integer",
+              "required": false,
+              "description": "Findings to return (default 25)"
+            },
+            "include_traffic": {
+              "type": "boolean",
+              "required": false,
+              "description": "Check each zone's traffic (default true)"
+            },
+            "min_severity": {
+              "type": "string",
+              "required": false,
+              "enum": [
+                "critical",
+                "high",
+                "medium",
+                "low",
+                "info"
+              ],
+              "description": "Leave out findings below this (default info)"
             }
           }
         }

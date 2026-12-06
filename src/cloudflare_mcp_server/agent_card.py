@@ -37,6 +37,10 @@ SKILLS = {
     "logs": ("logs", "Account audit logs"),
     "account": ("account", "Account members and API tokens"),
     "radar": ("radar", "Cloudflare Radar"),
+    "review": (
+        "review",
+        "Account, zone, Workers, storage, Zero Trust and traffic reviews with findings and fixes",
+    ),
 }
 
 PERMISSIONS = {

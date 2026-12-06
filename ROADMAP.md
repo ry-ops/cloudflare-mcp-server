@@ -125,7 +125,7 @@ Curated tools exist for jobs where a single raw call isn't enough: they join sev
 | `radar` | Radar (internet trends, domain rank, ASN and IP lookups, outages). Needs no account data. |
 | `account` | Members and roles, API token inventory (expiry, last used, IP restrictions), subscriptions and usage |
 
-## Phase 4: review engine
+## Phase 4: review engine ✅ done in v1.5.0
 
 This is the part no plain API wrapper has. Review tools read the account (reads only, and they work with a read-only token) and return **findings**:
 
@@ -197,3 +197,4 @@ Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, 
 - **v1.2.0** (2026-12-06): Phase 1. The spec is bundled (gzip, 1.4 MB, loads in about 0.6 s on first use). Added `cf_api_search` (BM25 with path-phrase and generality nudges), `cf_api_describe`, `cf_api_request` (fill, spec check, read-only/destructive guards, dry run, all_pages, 403 → permissions), `cf_graphql` and `cf_graphql_schema` (introspection format checked live), the output cap, `scripts/build_spec.py` and the weekly spec-check issue workflow (now `spec-update.yml`, which opens a PR). The plan said "compact index + full schemas on demand"; shipping the minified spec and indexing at load turned out simpler and faithful to the source. 116 tests.
 - **v1.3.0** (2026-12-06): Phase 2. `cf_docs_search` indexes every product's `llms.txt` (112 products, about 6,500 pages; 0.8 s cold, about 80 ms warm), `cf_docs_read` reads a page or one section, `cf_limits` reads the live limits page (no hand-written numbers, unlike the curated table the plan described), and `cf_changelog` reads the RSS feeds. Docs requests use a separate client that never carries the token. ToolSpec `endpoints` and a spec test cover every dedicated tool.
 - **v1.4.0** (2026-12-06): - **v1.4.0**: Phase 3. 40 curated tools in 16 toolsets (dns, security, workers, pages, storage, ai, zerotrust, email, network, logs, account, radar, ...), loaded with `CLOUDFLARE_TOOLSETS` (default all). Not yet: Spectrum, Waiting Rooms, Logpush, Page Shield, API Shield, Workers for Platforms; use `cf_api_request` for those.
+- **v1.5.0** (2026-12-06): - **v1.5.0**: Phase 4. Seven review tools with about 50 checks, findings with evidence/why/fix/docs, scores, skipped checks with the permission needed, and `CLOUDFLARE_REVIEW_IGNORE`. Not yet: WAF managed rules and rate-limit coverage, Bot Fight Mode, R2 lifecycle, queue backlogs, tunnel hostnames without Access, token permissions vs. use.

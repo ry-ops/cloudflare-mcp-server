@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-12-06
+
+### Added
+- **Review engine** (`review` toolset): `review_zone`, `review_account`, `review_workers`, `review_storage`, `review_zero_trust`, `review_traffic` and `review_all`. They only read, and return findings with a stable id, severity, resource, evidence, why it matters, a suggested `cf_api_request` fix (never run) and a docs link, plus a score out of 100.
+- Zone checks: dangling CNAMEs (subdomain takeover, looked up with the local resolver), origin IPs exposed by DNS-only records, SPF/DMARC/CAA, DNS-only wildcards, DNSSEC, SSL mode, minimum TLS, Always Use HTTPS, HSTS, TLS 1.3, certificates, security level, Development Mode, performance settings, paused zones, 5xx rate and cache ratio.
+- Account checks: members without 2FA, Super Administrator count, stale invitations, API token expiry/use/IP restriction, Registrar expiry and transfer lock.
+- Workers checks: old compatibility dates, observability off, routes to deleted scripts, error rate and idle scripts from GraphQL, `workers.dev` left on beside a custom domain.
+- Storage and Zero Trust checks: public `r2.dev` buckets, empty D1/KV, queues without consumers, Access apps with no policy or an Everyone allow/bypass, service tokens near expiry, tunnels down.
+- Checks the token can't run are reported under `skipped` with the permission they need.
+- `CLOUDFLARE_REVIEW_IGNORE` silences checks by id, prefix (`perf.*`) or id@resource.
+
 ## [1.3.0] - 2026-12-06
 
 ### Added
