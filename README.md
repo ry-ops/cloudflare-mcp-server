@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/hero.svg" width="100%" alt="You ask to point staging at 203.0.113.10 and purge the cache; list_zones, create_dns_record and purge_cache run, a new proxied A record appears in the DNS table and a purge wave sweeps across.">
+  <img src="https://raw.githubusercontent.com/ry-ops/cloudflare-mcp-server/main/docs/hero.svg" width="100%" alt="You ask to point staging at 203.0.113.10 and purge the cache; list_zones, create_dns_record and purge_cache run, a new proxied A record appears in the DNS table and a purge wave sweeps across.">
 </p>
 
 <p align="center">
@@ -7,10 +7,10 @@
   <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/python-3.10+-3ec7ff" alt="Python 3.10+"></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-stdio-b58cff" alt="MCP"></a>
   <img src="https://img.shields.io/badge/A2A-agent%20card-ffb02e" alt="A2A agent card">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b96ad" alt="MIT"></a>
+  <a href="https://github.com/ry-ops/cloudflare-mcp-server/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-8b96ad" alt="MIT"></a>
 </p>
 
-<p align="center"><b>Run Cloudflare from a conversation.</b> An MCP server that lets Claude, or any MCP client, work with **the whole Cloudflare API** in plain English: all 3,976 operations, from DNS and Workers to R2, D1, Vectorize, Zero Trust and Radar, plus GraphQL Analytics. See the <a href="ROADMAP.md">roadmap</a> for where it is going: the whole API, the docs, and reviews of your account.</p>
+<p align="center"><b>Run Cloudflare from a conversation.</b> An MCP server that lets Claude, or any MCP client, work with **the whole Cloudflare API** in plain English: all 3,976 operations, from DNS and Workers to R2, D1, Vectorize, Zero Trust and Radar, plus GraphQL Analytics. See the <a href="https://github.com/ry-ops/cloudflare-mcp-server/blob/main/ROADMAP.md">roadmap</a> for where it is going: the whole API, the docs, and reviews of your account.</p>
 
 ---
 
@@ -39,7 +39,7 @@ Writing a tool for each of the API's 3,976 operations would fill any client's co
 | `cf_graphql` | Queries GraphQL Analytics: HTTP traffic, firewall events, Workers invocations and CPU time, R2/D1/KV/Queues usage, and more. |
 | `cf_graphql_schema` | Lists the GraphQL datasets, with each one's filters, sort orders and fields. |
 
-The same safety switches apply. In read-only mode `cf_api_request` runs only GETs, and DELETE or `purge_everything` needs `CLOUDFLARE_ALLOW_DESTRUCTIVE`. A [weekly workflow](.github/workflows/spec-update.yml) opens a pull request when Cloudflare's spec changes, after running the tests against it.
+The same safety switches apply. In read-only mode `cf_api_request` runs only GETs, and DELETE or `purge_everything` needs `CLOUDFLARE_ALLOW_DESTRUCTIVE`. A [weekly workflow](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/.github/workflows/spec-update.yml) opens a pull request when Cloudflare's spec changes, after running the tests against it.
 
 ## 📚 Ask anything: the docs
 
@@ -141,7 +141,7 @@ All three only read. `project_inspect` reads files only inside `CLOUDFLARE_PROJE
 
 **2. Find your Account ID** (optional: account tools use the token's only account when there is one, and also accept an account name). It's on any zone's **Overview** page, in the right-hand column.
 
-**3. Install.** You need **Python 3.10+** and [`uv`](https://github.com/astral-sh/uv).
+**3. Install.** You need **Python 3.10+** and [`uv`](https://github.com/astral-sh/uv). The quickest way is from PyPI, with nothing to clone: use `uvx cloudflare-mcp-server` as the command in the client configs below (or `uvx --from cloudflare-mcp-server cloudflare-mcp-server-http` for HTTP). The container image is `ghcr.io/ry-ops/cloudflare-mcp-server`. To run from source instead:
 
 ```bash
 git clone https://github.com/ry-ops/cloudflare-mcp-server
@@ -197,7 +197,7 @@ The server reads only environment variables.
 | `CLOUDFLARE_AUDIT_LOG` | (off) | File that gets one JSON line per write request: time, tool, method, path, status. Never bodies or headers. |
 | `CLOUDFLARE_RATE_LIMIT` | `1100` | Most API requests per 5 minutes, to stay under Cloudflare's 1,200. `0` turns the limiter off. |
 
-There are more examples in [EXAMPLES.md](EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](QUICKSTART.md).
+There are more examples in [EXAMPLES.md](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/EXAMPLES.md), and a short walkthrough in [QUICKSTART.md](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/QUICKSTART.md).
 
 ### Over HTTP, with roles
 
@@ -228,7 +228,7 @@ Tokens must be at least 16 characters. `MCP_HOST` (default `127.0.0.1`) and `MCP
 
 ## 🤝 Agent-to-agent (A2A)
 
-[`agent-card.json`](agent-card.json) describes the server to other agents. It has five skills (zone management, DNS management, KV storage, cache management and analytics), and the **minimum** and **recommended** token permissions for each.
+[`agent-card.json`](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/agent-card.json) describes the server to other agents. It has five skills (zone management, DNS management, KV storage, cache management and analytics), and the **minimum** and **recommended** token permissions for each.
 
 ## 🩺 Troubleshooting
 
@@ -271,11 +271,11 @@ uv run ruff check . && uv run ruff format --check .
 uv run cloudflare-mcp-server   # stdio server
 ```
 
-The code is in [`src/cloudflare_mcp_server/`](src/cloudflare_mcp_server/): `client.py` (HTTP, errors, paging), `config.py` (settings), `spec.py` (spec search and schemas), `server.py` (MCP handlers) and one module per group in `tools/`. Refresh the bundled spec with `uv run python scripts/build_spec.py`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+The code is in [`src/cloudflare_mcp_server/`](https://github.com/ry-ops/cloudflare-mcp-server/tree/main/src/cloudflare_mcp_server/): `client.py` (HTTP, errors, paging), `config.py` (settings), `spec.py` (spec search and schemas), `server.py` (MCP handlers) and one module per group in `tools/`. Refresh the bundled spec with `uv run python scripts/build_spec.py`. See [CONTRIBUTING.md](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/CONTRIBUTING.md) and [CHANGELOG.md](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/CHANGELOG.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/ry-ops/cloudflare-mcp-server/blob/main/LICENSE).
 
 <!-- org-footer -->
 ---

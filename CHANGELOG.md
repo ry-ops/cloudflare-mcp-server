@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-06
+
+### Added
+- **PyPI publishing** (`publish.yml`): each published release is tested, built and uploaded to PyPI with trusted publishing (OIDC, no stored token). Install with `uvx cloudflare-mcp-server`.
+- The **container image** now builds and pushes to `ghcr.io/ry-ops/cloudflare-mcp-server` on every published release.
+- PyPI metadata: classifiers, keywords and project links.
+
+### Fixed
+- README images and links are absolute, so they work on PyPI.
+
 ## [1.7.0] - 2026-12-06
 
 ### Added
