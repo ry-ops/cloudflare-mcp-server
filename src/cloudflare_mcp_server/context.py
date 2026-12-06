@@ -1,0 +1,69 @@
+"""What a tool handler gets: the API client, the settings and some lookups."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+from .client import CloudflareClient
+from .config import Config
+from .registry import HEX32
+
+
+@dataclass
+class Context:
+    client: CloudflareClient
+    config: Config
+    _zones: dict[str, str] = field(default_factory=dict)
+    _account: str | None = None
+
+    async def zone_id(self, value: str) -> str:
+        """A zone ID, or a zone name looked up to its ID (cached)."""
+        value = (value or "").strip()
+        if HEX32.match(value):
+            return value
+        name = value.lower().rstrip(".")
+        if name in self._zones:
+            return self._zones[name]
+        zones = await self.client.get_result("/zones", {"name": name})
+        if not zones:
+            raise ValueError(
+                f"No zone named {name!r} is visible to this token. "
+                "Check the spelling, or that the token's zone resources include it (list_zones)."
+            )
+        self._zones[name] = zones[0]["id"]
+        return zones[0]["id"]
+
+    async def account_id(self, value: str | None = None) -> str:
+        """The account to use: the argument, CLOUDFLARE_ACCOUNT_ID, or the token's only account."""
+        if value:
+            return value.strip()
+        if self.config.account_id:
+            return self.config.account_id
+        if self._account:
+            return self._account
+        accounts = await self.client.get_result("/accounts", {"per_page": 50})
+        if len(accounts or []) == 1:
+            self._account = accounts[0]["id"]
+            return self._account
+        if not accounts:
+            raise ValueError(
+                "This token can't see any account. Set CLOUDFLARE_ACCOUNT_ID, or give the token an "
+                "account-level permission."
+            )
+        names = ", ".join(f"{a.get('name')} ({a['id']})" for a in accounts[:10])
+        raise ValueError(
+            f"This token reaches {len(accounts)} accounts; pass account_id or set "
+            f"CLOUDFLARE_ACCOUNT_ID. Accounts: {names}"
+        )
+
+    def require_destructive(self, what: str) -> None:
+        if not self.config.allow_destructive:
+            raise PermissionError(
+                f"{what} is switched off. Set CLOUDFLARE_ALLOW_DESTRUCTIVE=true in the server's env "
+                "to allow deletes and purge-everything."
+            )
+
+    @staticmethod
+    def pick(args: dict[str, Any], *names: str) -> dict[str, Any]:
+        return {n: args[n] for n in names if args.get(n) is not None}

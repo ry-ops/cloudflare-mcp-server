@@ -61,7 +61,7 @@ Two spec extensions make the universal layer much better than a plain HTTP passt
 
 Writing 3,976 tools by hand is not realistic, and loading them all would fill any client's context. The plan below uses three layers: a **universal layer** (spec search + direct request + GraphQL) that covers everything, **curated tools** for the jobs people do most, and a **review engine** that turns API reads into findings.
 
-## Do first (v1.1.0: make it work again)
+## Do first (v1.1.0: make it work again) ✅ done
 
 1. **B1:** move to the mcp 2.x `Server` handler API (`on_list_tools` / `on_call_tool`) and set `mcp>=2.3,<3`. Commit `uv.lock`. Add an in-process protocol test (`mcp.Client(server)`) that lists and calls tools, so CI catches this next time.
 2. **B3 + B5:** one request helper that reads the JSON envelope on every status code, raises a typed `CloudflareAPIError(status, errors, messages)`, and returns `isError: true` with the Cloudflare error codes and messages.
@@ -170,7 +170,7 @@ Each finding has a severity (critical/high/medium/low/info), the evidence, why i
 - **Rate limits:** respect the 1,200 requests per 5 minutes limit with a client-side token bucket and `Retry-After` backoff on 429.
 - **Multiple accounts:** `account` (name or ID) on account-scoped tools, defaulting to the only account the token can reach.
 - **Packaging:** `uvx cloudflare-mcp-server` (PyPI), multi-arch image on ghcr with an SBOM, Claude Code `.mcp.json` snippet, `agent-card.json` generated from the tool registry (a test fails when they drift).
-- **Docs:** README tool tables and permission tables generated from the registry and the spec's permission groups.
+- **Docs:** README tool tables and permission tables generated from the registry and the spec's permission groups. (`docs/permissions.svg` was removed in v1.1.0 because it was stale; a generated version replaces it here.)
 
 ## Live testing
 
@@ -193,4 +193,4 @@ Cloudflare publishes remote MCP servers (API code mode, docs, bindings, builds, 
 
 ## Done
 
-_Nothing yet._
+- **v1.1.0** (2026-12-06): every **Do first** item. Fixed B1 to B11. Added `verify_token`, the safety switches (`CLOUDFLARE_READ_ONLY` fails closed, `CLOUDFLARE_ALLOW_DESTRUCTIVE` off by default), pagination, and GraphQL analytics (checked live on a Free-plan zone). Tests went from 2 import checks to 82, and CI now runs Ruff, the tests on Python 3.10 and 3.13, a build and a stdio startup check. `agent-card.json` is now generated from the registry. Two Phase 3/6 items came early: zone names resolve to IDs, and account tools default to the token's only account.

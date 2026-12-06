@@ -5,6 +5,33 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-06
+
+### Fixed
+- **The server crashed on startup with any fresh install** (`'Server' object has no attribute 'list_tools'`). `mcp` wasn't pinned and mcp 2.x removed the decorator API. The server now uses the mcp 2.x handler API, requires `mcp>=2.3,<3`, and ships a `uv.lock`.
+- `get_zone_analytics` used the deprecated Zone Analytics REST endpoint. It now uses the GraphQL Analytics API (`httpRequests1dGroups`) and adds the cache hit ratio, 4xx/5xx error rates, status codes, top countries and a daily breakdown. `since`/`until` take dates, ISO times, spans (`7d`, `24h`) or the old negative minutes.
+- Cloudflare's error codes and messages are kept on 4xx/5xx responses, and failures are returned as MCP errors (`isError`) with a hint.
+- KV key names are URL-encoded, so keys with `/`, `?`, `#`, `%` or spaces work.
+- `write_kv_value` sends metadata as multipart, as the API expects (it was sent as a query parameter and dropped).
+- `update_dns_record` uses PATCH and changes only the fields you pass. PUT used to reset `proxied`, TTL and comment.
+- `python -m cloudflare_mcp_server` works (there was no `__main__.py`), so the Docker image starts.
+
+### Added
+- `verify_token`: token status and expiry, the accounts it reaches, and the server's safety settings.
+- Pagination: list tools return `count`, `items`, `more_available` and `total_count`; `all_pages: true` reads every page up to `CLOUDFLARE_MAX_ITEMS` (default 1000).
+- `zone_id` accepts a domain name. Account tools default to the token's only account when `CLOUDFLARE_ACCOUNT_ID` is unset.
+- DNS: `name_contains`, `content_contains`, `proxied` and `search` filters; `tags`, `data` (SRV, CAA, HTTPS, ...) and `settings` on create/update.
+- `purge_cache` takes `prefixes`; `read_kv_value` can return the key's metadata and cuts values over 100,000 characters.
+- Tool annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`) and integer types where the API needs whole numbers.
+- 429 responses are retried after `Retry-After`, and 5xx responses on GET are retried too.
+- Tests: 78 tests with the API mocked (respx) and the MCP protocol driven in-process. CI runs Ruff, the tests on Python 3.10 and 3.13, a build, and a stdio startup check.
+
+### Changed
+- **Safety switches.** `CLOUDFLARE_READ_ONLY` offers only tools that read and fails closed (any value other than false/0/no/off turns it on). **Deletes and purge-everything are now off by default.** Set `CLOUDFLARE_ALLOW_DESTRUCTIVE=true` to use `delete_dns_record`, `delete_kv_value` or `purge_everything`.
+- List tools return `{count, items, more_available, ...}` instead of a bare array.
+- Results are compact JSON.
+- The code is split into modules (`client`, `config`, `server`, `tools/*`). The Docker image uses uv with the lock file and runs as a non-root user.
+
 ## [1.0.0] - 2025-10-05
 
 ### Added

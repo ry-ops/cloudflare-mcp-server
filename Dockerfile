@@ -1,15 +1,17 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
+
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /usr/local/bin/uv
 
 WORKDIR /app
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
 
-# Copy source code
-COPY . /app/
+# Dependencies first, for layer caching.
+COPY pyproject.toml uv.lock README.md ./
+RUN uv sync --locked --no-dev --no-install-project
 
-# Install dependencies
-RUN pip install --no-cache-dir -e .
+COPY src ./src
+RUN uv sync --locked --no-dev && useradd --system --uid 10001 mcp
+USER mcp
 
-# Expose port for SSE
-EXPOSE 3000
-
-# Run the MCP server
-CMD ["python", "-m", "cloudflare_mcp_server"]
+# MCP over stdio: run with `docker run -i` and pass CLOUDFLARE_API_TOKEN with -e.
+ENTRYPOINT ["/app/.venv/bin/cloudflare-mcp-server"]

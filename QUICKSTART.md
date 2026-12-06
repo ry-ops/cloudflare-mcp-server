@@ -35,11 +35,8 @@ pip install uv
 ```bash
 cd cloudflare-mcp-server
 
-# Install with uv (recommended - super fast!)
-uv pip install -e .
-
-# Or install with regular pip
-pip install -e .
+# Install with uv (uses the pinned versions in uv.lock)
+uv sync
 ```
 
 ## Step 5: Configure Claude Desktop
@@ -107,6 +104,8 @@ pwd
 cd cloudflare-mcp-server
 (Get-Location).Path
 ```
+
+Optional settings go in the same `env` block: `CLOUDFLARE_READ_ONLY=true` offers only tools that read, and `CLOUDFLARE_ALLOW_DESTRUCTIVE=true` turns on deletes and purge-everything (off by default). See the Settings table in the README.
 
 ## Step 6: Restart Claude Desktop
 

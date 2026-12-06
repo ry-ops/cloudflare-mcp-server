@@ -79,6 +79,8 @@ Claude creates three A records using `create_dns_record` for each.
 3. Uses `delete_dns_record` for each matching record
 4. Confirms deletions
 
+Deletes need `CLOUDFLARE_ALLOW_DESTRUCTIVE=true` in the server's env. Without it, Claude lists the records and tells you deletes are switched off.
+
 ---
 
 ## Zone Operations
@@ -121,7 +123,7 @@ Claude uses `list_zones` with status filter set to "active".
 > "Clear all cached content for example.com"
 
 **What happens:**
-Claude uses `purge_cache` with `purge_everything: true` (after confirming with you).
+Claude uses `purge_cache` with `purge_everything: true` (after confirming with you). This needs `CLOUDFLARE_ALLOW_DESTRUCTIVE=true`; without it, purge specific files, tags, hosts or prefixes instead.
 
 ---
 
