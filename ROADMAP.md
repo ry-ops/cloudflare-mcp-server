@@ -186,10 +186,17 @@ Run against a real account before each phase ships, with a read-only token first
 From the first live `review_all`. Done the same day:
 - HTTPS, minimum TLS 1.2, Full (strict) and HSTS on selvage.supply and theduluthscene.org.
 - The www.ry-ops.dev and `*.ryandahlberg.com` 522s (redirect rules); Early Hints off on ry-ops.dev and ryandahlberg.com.
-- DNSSEC on getoutwi.com, selvage.supply and theduluthscene.org (Cloudflare Registrar publishes the DS record).
+- DNSSEC turned on for getoutwi.com, selvage.supply and theduluthscene.org (see **Waiting** below).
 - theduluthscene.org: SPF `v=spf1 -all`, DMARC `p=reject`.
 - Workers Logs on fabric-social-api (fabric-forge/social#165) and prospect-slack-worker, whose compatibility date also moved to 2026-11-01 (fabric-forge/fabric-prospect#136).
 - Review: Early Hints 5xx (v1.7.3) and Pages/Workers cache ratios (v1.8.0) are info, not problems.
+
+**Waiting:**
+
+- **DNSSEC re-check.** Turned on at 22:42Z on 2026-12-06; still pending at 01:04Z on 2026-12-07, with no DS record in public DNS. Cloudflare Registrar should publish the DS record on its own.
+  - Check: GET `/zones/{id}/dnssec` for each zone, and a DS lookup (`curl -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=<zone>&type=DS'`).
+  - Active with a DS record: move it to the Done list above.
+  - Still pending after about 24 hours (22:42Z on 2026-12-07): check the domain's DNSSEC page in Cloudflare Registrar, and turn DNSSEC off and on again if the DS record never went to the registry.
 
 **Blocked: needs a token the owner creates** (the Cloudflare connector session can't read or create API tokens, and dashboard automation isn't used for this):
 
