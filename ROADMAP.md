@@ -184,10 +184,10 @@ Run against a real account before each phase ships, with a read-only token first
 ## Live account follow-ups (2026-12-06)
 
 From the first live `review_all`. Done the same day:
-- HTTPS, minimum TLS 1.2, Full (strict) and HSTS on selvage.supply and theduluthscene.org.
-- The www.ry-ops.dev and `*.ryandahlberg.com` 522s (redirect rules); Early Hints off on ry-ops.dev and ryandahlberg.com.
-- DNSSEC turned on for getoutwi.com, selvage.supply and theduluthscene.org (see **Waiting** below).
-- theduluthscene.org: SPF `v=spf1 -all`, DMARC `p=reject`.
+- HTTPS, minimum TLS 1.2, Full (strict) and HSTS on the two zones that lacked them.
+- 522s on a `www` host and on unused subdomains (redirect rules); Early Hints off on the two Pages-backed zones.
+- DNSSEC turned on for the three zones without it (see **Waiting** below).
+- A zone that sends no mail: SPF `v=spf1 -all`, DMARC `p=reject`.
 - Workers Logs on fabric-social-api (fabric-forge/social#165) and prospect-slack-worker, whose compatibility date also moved to 2026-11-01 (fabric-forge/fabric-prospect#136).
 - Review: Early Hints 5xx (v1.7.3) and Pages/Workers cache ratios (v1.8.0) are info, not problems.
 
@@ -212,8 +212,8 @@ From the first live `review_all`. Done the same day:
    - Undo everything, confirm nothing `mcp-live-test` is left, then delete the token.
 
 **Open, needs a decision:**
-- **getoutwi.com SSL Full → strict:** its GitHub Pages origin serves a `*.github.io` certificate, and GitHub won't issue one for getoutwi.com while the records are proxied. Getting one means unproxying for a short window (during which the `/api/*` Worker routes don't run), or moving the site to Pages.
-- **selvage-supply Workers Logs:** left off on purpose. Invocation logs would keep request URLs, which include reader searches, and the privacy page says questions aren't stored.
+- **SSL Full → strict on the GitHub Pages zone:** its origin serves a `*.github.io` certificate, and GitHub won't issue one for the custom domain while the records are proxied. Getting one means unproxying for a short window (during which the `/api/*` Worker routes don't run), or moving the site to Pages.
+- **Workers Logs on the site Worker with reader searches:** left off on purpose. Invocation logs would keep request URLs, which include reader searches, and the privacy page says questions aren't stored.
 - **workers.dev on prospect-slack-worker and floral-glade-b3df:** turning it off breaks anything that calls those URLs (the Slack app's request URL, for one); check first.
 - **Old compatibility dates:** fabric-social-api (2025-06-01) and unifi-cloudflare-ddns.
 
