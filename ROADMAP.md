@@ -4,7 +4,7 @@ This file is the work list for cloudflare-mcp-server. Take work from **Do first*
 
 **Goal:** Cloudflare at full speed from one MCP server. It should:
 
-1. **Reach the whole API.** All 3,976 operations, through a small set of tools that search the spec and call any endpoint directly, plus GraphQL Analytics.
+1. **Reach the whole API.** All of its operations (more than 4,100), through a small set of tools that search the spec and call any endpoint directly, plus GraphQL Analytics.
 2. **Answer any Cloudflare question,** using the live docs and your account's own state.
 3. **Do anything the API allows,** with guards that make writes deliberate and deletes rare.
 4. **Review your account intelligently:** DNS, SSL/TLS, security, Workers, storage (KV, R2, D1, Vectorize, Queues), Zero Trust, analytics and tokens. Each finding has a severity, the evidence, and the API call that fixes it.

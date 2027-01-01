@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Refreshed the bundled Cloudflare OpenAPI spec (4,159 operations). `/analytics/sql` and `/analytics/sql/introspection` are now marked deprecated.
+- The README, roadmap and `cf_api_search` description no longer give an exact operation count, which went stale with each spec refresh.
+
 ## [1.8.0] - 2026-12-06
 
 ### Added
