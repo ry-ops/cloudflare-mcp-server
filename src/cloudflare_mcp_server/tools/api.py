@@ -252,7 +252,7 @@ SPECS = [
         title="Search the Cloudflare API",
         group="api",
         description=(
-            "Find Cloudflare API endpoints for any product (all 3,976 operations): Workers, Pages, R2, D1, "
+            "Find Cloudflare API endpoints for any product (more than 4,100 operations): Workers, Pages, R2, D1, "
             "KV, Queues, Vectorize, Workers AI, AI Gateway, DNS, SSL/TLS, rulesets/WAF, cache, Zero Trust "
             "(Access, Tunnel, Gateway), email, load balancing, logs, Radar, accounts, tokens and more. "
             "Returns method, path, summary, the token permissions it needs and plan limits."

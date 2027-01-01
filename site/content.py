@@ -1,6 +1,9 @@
 """cloudflare-mcp-server's words and art for site/build.py. Run it with uv: the tools come from the server."""
 
+import gzip
+import json
 import re
+from pathlib import Path
 
 from kit import asks, bubble, g, p, r, read, section, svg, t, tag, tick
 
@@ -33,7 +36,10 @@ TOOLS = sorted(
     key=lambda x: list(_LABELS.values()).index(x["group"]),
 )
 _READS = sum(x["kind"] == "read" for x in TOOLS)
-_OPS = re.search(r"all ([\d,]+) operations", README).group(1)
+# Counted from the bundled spec, so a spec refresh can't leave the site behind.
+_SPEC = Path(__file__).resolve().parent.parent / "src/cloudflare_mcp_server/data/openapi.json.gz"
+_METHODS = ("get", "post", "put", "patch", "delete")
+_OPS = f"{sum(m in item for item in json.loads(gzip.decompress(_SPEC.read_bytes()))['paths'].values() for m in _METHODS):,}"
 assert f"Of the {len(TOOLS)} tools, {_READS} only read" in README
 TOOLS_LEDE = (
     "Generated from the server's own list. **Destructive** marks the ones that can delete or overwrite something; the "
