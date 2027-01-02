@@ -305,13 +305,22 @@ async def test_review_storage(make_server, api):
     api.get(f"{A}/r2/buckets/priv/domains/managed").mock(return_value=ok({"enabled": False}))
     api.get(f"{A}/d1/database").mock(
         return_value=ok(
-            [{"name": "empty", "num_tables": 0}, {"name": "used", "num_tables": 3}], result_info=PAGE
+            [
+                {"uuid": "d-empty", "name": "empty", "num_tables": 0},
+                {"uuid": "d-stale", "name": "stale", "num_tables": 0},
+                {"uuid": "d-used", "name": "used", "num_tables": 3},
+            ],
+            result_info=PAGE,
         )
     )
+    api.get(f"{A}/d1/database/d-empty").mock(return_value=ok({"name": "empty", "num_tables": 0}))
+    # The list reports 0 tables for databases that have some; the detail call is right.
+    api.get(f"{A}/d1/database/d-stale").mock(return_value=ok({"name": "stale", "num_tables": 31}))
     api.get(f"{A}/queues").mock(return_value=ok([{"queue_name": "jobs", "consumers": []}], result_info=PAGE))
     api.get(f"{A}/storage/kv/namespaces").respond(403, json=DENIED)
     report = await call(make_server(), "review_storage")
     assert {"storage.r2_public_dev_url", "storage.d1_empty", "storage.queue_no_consumer"} == ids(report)
+    assert [f["resource"] for f in report["findings"] if f["id"] == "storage.d1_empty"] == ["d1:empty"]
     assert report["skipped"][0]["check"] == "kv namespaces"
     assert next(f for f in report["findings"] if f["id"] == "storage.r2_public_dev_url")["fix"]["body"] == {
         "enabled": False

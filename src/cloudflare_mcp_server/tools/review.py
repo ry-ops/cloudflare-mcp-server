@@ -894,7 +894,11 @@ async def _storage(r: Review, account_id: str) -> None:
 
     async def d1() -> None:
         for db in await ctx.all_items(f"{base}/d1/database"):
-            if db.get("num_tables") == 0:
+            if db.get("num_tables"):
+                continue
+            # The list can report 0 tables for a database that has some; only the detail call is reliable.
+            detail = await ctx.client.get_result(f"{base}/d1/database/{db['uuid']}") or {}
+            if detail.get("num_tables") == 0:
                 r.add(
                     "storage.d1_empty",
                     "info",
