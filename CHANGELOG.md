@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Refreshed the bundled Cloudflare OpenAPI spec (4,159 operations). `/analytics/sql` and `/analytics/sql/introspection` are now marked deprecated.
 - The README, roadmap and `cf_api_search` description no longer give an exact operation count, which went stale with each spec refresh.
 
+### Fixed
+- **`review_storage` no longer calls D1 databases with data empty.** Cloudflare's database list can report 0 tables for a database that has some, so the review suggested deleting databases in use. It now confirms with each database's own record before reporting `storage.d1_empty`.
+
 ## [1.8.0] - 2026-12-06
 
 ### Added
